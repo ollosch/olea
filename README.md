@@ -1,6 +1,10 @@
 # Olea
 
-A local-network TTRPG companion for preparing games and managing the details at the table. The frontend is being redesigned; the current frontend is a placeholder. The backend and campaign data are retained.
+A local-network TTRPG companion for preparing games and managing the details at the table. The frontend is being redesigned; the current frontend is a placeholder.
+
+## Current scope
+
+Olea manages the catalog (items, spells and creatures), character inventories, spellbooks, encounters and live combat/Turn Tracker. Notes stay in Obsidian: there is no vault import, note storage, map layer or random-table feature. Future Obsidian integration is one-way, linking into Olea encounters and the Turn Tracker.
 
 ## Architecture
 
@@ -53,7 +57,7 @@ The archives are written to `dist/release/` (or pass an output directory as the 
 
 Extract the matching archive and start the executable from a terminal: `./olea` on Linux/macOS, or `olea.exe` in PowerShell on Windows. Keep that terminal open. Olea prints the local browser URL and detected network addresses when it is ready. Open a printed address on another phone or computer connected to the same Wi-Fi/local network. On first run, permit Olea through the host firewall for **private/local networks only**; if a device still cannot connect, check that both devices are on the same network and that the firewall allows the selected port. Avoid exposing Olea to the public internet: this is a trusted-LAN application without authentication or game-level access controls.
 
-By default, campaign data is stored separately from the executable in the OS user configuration folder: `%AppData%\Olea` on Windows, `~/Library/Application Support/Olea` on macOS, and `$XDG_CONFIG_HOME/Olea` (normally `~/.config/Olea`) on Linux. Keep this entire `Olea` folder when upgrading or replacing the executable. For a custom writable location, pass PocketBase's `--dir` flag, for example `./olea serve --http=0.0.0.0:8090 --dir=/path/to/olea-data` (PowerShell: `./olea.exe serve --http=0.0.0.0:8090 --dir='D:\OleaData'`). The host address/port can also be changed with `--http=ADDRESS:PORT`; use `0.0.0.0` to accept connections on LAN interfaces.
+By default, game data is stored separately from the executable in the OS user configuration folder: `%AppData%\Olea` on Windows, `~/Library/Application Support/Olea` on macOS, and `$XDG_CONFIG_HOME/Olea` (normally `~/.config/Olea`) on Linux. Keep this entire `Olea` folder when upgrading or replacing the executable. For a custom writable location, pass PocketBase's `--dir` flag, for example `./olea serve --http=0.0.0.0:8090 --dir=/path/to/olea-data` (PowerShell: `./olea.exe serve --http=0.0.0.0:8090 --dir='D:\OleaData'`). The host address/port can also be changed with `--http=ADDRESS:PORT`; use `0.0.0.0` to accept connections on LAN interfaces.
 
 ### Build from source
 
@@ -66,13 +70,13 @@ go -C server build -o ../bin/olea .
 
 On Windows, build to `../bin/olea.exe` and run `bin\olea.exe` with the same arguments. PocketBase's admin UI is at `/_/`.
 
-The binary also defaults to `serve --http=0.0.0.0:8090` if started with no arguments. Its default data directory is the OS user configuration folder described above; an explicit `--dir` overrides it. The data directory contains the SQLite database and other runtime files; it is local campaign data and must not be committed.
+The binary also defaults to `serve --http=0.0.0.0:8090` if started with no arguments. Its default data directory is the OS user configuration folder described above; an explicit `--dir` overrides it. The data directory contains the SQLite database and other runtime files; it is local game data and must not be committed.
 
-On upgrade, stop the running server, replace it with the newly built version, and start it again with the same `--dir`. Version-controlled Go migrations in `server/migrations/` are applied automatically on startup and record their applied versions in the database. Keep the data directory when upgrading. Back it up only while the server is stopped; do not copy only the live SQLite database. To initialize a fresh install, start the server with an empty data directory and PocketBase will create the schema and seed the `dnd5e` system identifier.
+On upgrade, stop the running server, replace it with the newly built version, and start it again with the same `--dir`. Version-controlled Go migrations in `server/migrations/` are applied automatically on startup and record their applied versions in the database. Keep the data directory when upgrading. Back it up only while the server is stopped; do not copy only the live SQLite database. To initialize a fresh install, start the server with an empty data directory and PocketBase will create the schema and seed the `dnd5e`, `adnd2e` and `ose` system identifiers.
 
 ## Backup and restore
 
-Back up the **entire PocketBase data directory**, not just its SQLite database. It contains campaign records, imported catalog content, alternate descriptions and notes, uploaded files, and PocketBase metadata. Stop Olea first (Ctrl+C in the terminal running it), then copy the directory to a separate location outside the data directory. Keep backups somewhere safe and separate from the application install; the directory can contain private campaign data.
+Back up the **entire PocketBase data directory**, not just its SQLite database. It contains game records, imported catalog content, alternate descriptions and notes, uploaded files, and PocketBase metadata. Stop Olea first (Ctrl+C in the terminal running it), then copy the directory to a separate location outside the data directory. Keep backups somewhere safe and separate from the application install; the directory can contain private game data.
 
 On Linux, for the default data directory:
 
@@ -130,27 +134,9 @@ AD&D 2e and unknown systems currently have no verified denomination or coin-weig
 
 ## Encounters and player display
 
-Encounters are reusable preparation groups; starting combat creates independent live participants whose HP, initiative, conditions and notes are separate from preparation. The GM can optionally show the active encounter, initiative, enemy names, enemy HP and conditions in the player-facing encounter view. These settings are all off by default and only hide details in the UI. This is a trusted-LAN application: they are not access controls, and connected devices can still query local records through the API.
+Encounters are reusable preparation groups; starting combat creates independent live participants whose HP, initiative, conditions and notes are separate from preparation. The GM can optionally expose the active encounter, initiative, enemy names, enemy HP and conditions for player display. These settings are all off by default and only hide details in the UI. This is a trusted-LAN application: they are not access controls, and connected devices can still query local records through the API.
 
 D&D 5e uses highest initiative first and supports d20 initiative and Dexterity-derived modifiers. AD&D 2e and unregistered systems use manual turn order and initiative; arrows arrange participants. The active participant remains selected when ordering changes. Existing active combats retain their previously selected participant during migration. AD&D creature HP rolls are available only for the simple hit-dice notation described above.
-
-## Random tables
-
-Random tables support inclusive integer ranges and optional `NdM` dice expressions (with an optional signed constant). Ranges cannot overlap; gaps are allowed and produce no match. Results may include text and an item, spell, creature or encounter reference. Catalog references must match the game's system; encounters must belong to the game.
-
-Optional system templates are locally imported, read-only, and copied into games as independent editable tables. No templates or reference content are bundled. On the host, run `go -C server run . --dir=/path/to/olea-data table-template-import dnd5e /path/to/templates.json`. Template identity is system/source/source_id; importing again updates the template without changing copies. The import is atomic and fails if a catalog reference is missing; import catalog content first. Templates may reference system catalog entries by stable identity, but not game-specific encounters. For example, with an invented creature already imported as `SYNTHETIC` / `sample-ooze`:
-
-```json
-{
-  "templates": [{
-    "source": "SYNTHETIC", "source_id": "sample-table", "name": "A chance meeting", "dice": "1d6",
-    "entries": [
-      { "min": 1, "max": 3, "text": "A quiet road" },
-      { "min": 4, "max": 6, "text": "An unexpected visitor", "type": "creature", "source": "SYNTHETIC", "source_id": "sample-ooze" }
-    ]
-  }]
-}
-```
 
 ## Paper cards
 
@@ -158,7 +144,7 @@ The reusable card-layout and presentation helpers remain in `src/lib/`, includin
 
 ## Local data
 
-`data/` contains user-provided reference material and is deliberately Git-ignored. Runtime PocketBase data, dependencies, generated frontend assets and binaries are ignored too. Never commit personal source material or campaign databases.
+`data/` contains user-provided reference material for catalog imports and is deliberately Git-ignored. Keep it until the final catalog import is verified. Runtime PocketBase data, dependencies, generated frontend assets and binaries are ignored too. Never commit personal source material or game databases.
 
 ## Built-in system capabilities
 
@@ -172,6 +158,6 @@ To add a built-in system:
 
 Shared collections own game data, transactions and user edits. Catalog originals remain in `original_json`, and reimports preserve alternate descriptions and notes. Currency balances retain unsupported keys; combat records store the active participant independently of display order. The registry does not load runtime plugins or reference content.
 
-Catalog filters use the same definitions and matching helpers in browsing and pickers. Common imported attributes remain queryable columns; additional system-specific attributes can be read from paths under the preserved `original_json` object without adding shared schema columns. The catalog currently loads the selected system and type into the browser for filtering and pagination, so very large catalogs may need a server-side query strategy later.
+Catalog filters use the same definitions and matching helpers in browsing and pickers. Common imported attributes remain queryable columns; additional system-specific attributes can be read from paths under the preserved `original_json` object without adding shared schema columns. The new interface will load the selected system and type for filtering and pagination; very large catalogs may need a server-side query strategy later.
 
 Frontend helper checks can be run with `bun src/lib/inventedSystem.test.ts` and the other `src/lib/*.test.ts` files. The Go suite includes fresh schema and populated pre-milestone upgrade/restart coverage.

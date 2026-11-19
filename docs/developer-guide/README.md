@@ -45,7 +45,6 @@ server/
   catalogimport/       neutral catalog format, validation, transactional upsert
   dnd5eimport/         5e spell, creature and item source adapters
   adnd2eimport/        2e spell and creature source adapters
-  randomtables/        validation, table operations, template import
   transfers/           transactional item and currency movement
   currency/            server-side denomination and balance rules
   recordupdate/        guarded compare-and-update implementation
@@ -53,21 +52,18 @@ server/
   spellbooks/          spellbook integration tests
   ui/                  embedded frontend placeholder and generated ui/dist
 src/
-  views/               screens, currently also much of the client orchestration
-  components/          shared controls and print components
+  App.vue              frontend placeholder; the new UI is not built yet
   lib/                 PocketBase client, system rules, guarded updates and helpers
-  router.ts            client-side routes
-e2e/                   disposable-database Playwright tests and fixtures
 ```
 
-`server/encounters/` and `server/spellbooks/` currently contain tests, not separate production services; much encounter logic is in `src/views/GameEncountersView.vue`. Do not assume a server package exists just because a feature does.
+`server/encounters/` and `server/spellbooks/` currently contain tests, not separate production services. Do not assume a server package exists just because a feature does.
 
 ## Five ideas to retain
 
 1. **PocketBase provides ordinary collection CRUD.** There is no Laravel-style controller per collection in this repository. Schemas and access rules are created by Go migrations; the Vue client calls the PocketBase SDK.
 2. **Olea adds custom endpoints for some invariants.** `server/main.go` binds a request and delegates to packages such as `transfers` and `recordupdate`. Not every write goes through these endpoints.
 3. **A transaction belongs around a multi-record invariant.** In `transfers.Item`, source and destination are validated and changed using the transaction's `tx`, not the original `app`.
-4. **Imported content has two identities.** Stable source identity (`system`, `type`, `source`, `source_id`) finds an existing catalog record on reimport; the PocketBase `id` is the record relation used by other collections.
+4. **Imported content has two identities.** Stable source identity (`system`, `type`, `source`, `source_id`) finds an existing catalog record on reimport; the PocketBase `id` is the record relation used by inventories, spellbooks, encounters and other collections.
 5. **UI restrictions aren't authorization.** The server currently assumes trusted LAN participants. A screen that hides a button or enemy name does not prevent an API client from reading or writing records.
 
 ## Study routine

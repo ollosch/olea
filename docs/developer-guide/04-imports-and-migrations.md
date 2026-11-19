@@ -38,8 +38,6 @@ In `server/main.go`, the CLI commands run migrations, open files, defer their cl
 
 `catalogimport.Import` opens `RunInTransaction` and delegates to `importRecords`. It looks up the system by stable key and searches for `(system,type,source,source_id)`. New identities make new records; existing records keep their PocketBase ID. It stores normalized fields and original JSON, and explicitly carries forward `alternate_description` and `notes`. Any error returns from the transaction callback, rolling the import back. The unique catalog index protects the identity in the database.
 
-`randomtables.Import` is a related but distinct pipeline: it imports system templates identified by system/source/source_id and resolves catalog references by their stable source identity. It validates all templates inside a transaction. A copied game table is independent of its template; updating the template does not update copies.
-
 ## Migrations: what's really running
 
 Every migration file is in `package migrations`, defines `init()`, and calls `m.Register(up, down)`. The import in `main.go` initializes the package and registers these functions. PocketBase maintains applied migration history in the data directory. A fresh directory runs all migrations; an existing one runs only pending migrations. Inspect the complete sequence: `20261031000012_combat_upgrade.go`, for example, accounts for databases where an earlier encounter migration had already run without the later live-combat collections.
@@ -50,7 +48,7 @@ Useful tests include `server/migrations/upgrade_integration_test.go`, `backup_re
 
 ## Build, data and backup
 
-`npm run build` emits `server/ui/dist`, then `go -C server build` embeds those files in the executable. The database is **not** embedded. `pb_data/`, `data/`, generated assets and binaries are Git-ignored. Default runtime data is in the OS user configuration `Olea` directory unless `--dir` overrides it. The complete PocketBase data directory contains the SQLite database and other files/metadata; use the README's stop-server, copy-whole-directory and restore-to-a-new-location procedure.
+`bun run build` emits `server/ui/dist`, then `go -C server build` embeds those files in the executable. The database is **not** embedded. `pb_data/`, `data/`, generated assets and binaries are Git-ignored. Default runtime data is in the OS user configuration `Olea` directory unless `--dir` overrides it. The complete PocketBase data directory contains the SQLite database and other files/metadata; use the README's stop-server, copy-whole-directory and restore-to-a-new-location procedure.
 
 A server rebuild does not itself delete the database. A new empty `--dir` is a fresh database, not an upgrade. For experiments, choose a disposable path and inspect it before running anything; never point tests/import experiments at the owner's `pb_data/`.
 
@@ -58,6 +56,6 @@ A server rebuild does not itself delete the database. A new empty `--dir` is a f
 
 Why is deleting the importer after a one-time import not obviously simplification?
 
-**Suggested answer:** It would remove working format parsing, diagnostics and the ability to add or refresh source data without destroying IDs or user edits. It would not remove the need for backups or migrations. A future simplification should be based on actual maintenance and tested against existing catalog relations and identities.
+**Suggested answer:** It would remove working format parsing, diagnostics and the ability to add or refresh source data without destroying IDs or user edits. It would not remove the need for backups or migrations. In this project the importers stay during development and can be retired after the final catalog load; keep `data/` until that load is verified. A future simplification should be based on actual maintenance and tested against existing catalog relations and identities.
 
 Next: [05 — Journeys and recipes](05-journeys-and-recipes.md).

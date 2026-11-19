@@ -30,14 +30,14 @@ PocketBase is designed to provide authentication, collection rules and realtime,
 
 This is a risk map, not an implementation plan or a claim that existing code enforces it:
 
-1. **Decide trust and content boundaries.** Is a catalog owned by an individual, a campaign or a server? Can a user belong to multiple campaigns? Are GM notes secret from players? Can references be shared or copied? Decide who can upload, view, change, delete and export each type of record.
+1. **Decide trust and content boundaries.** Is a catalog owned by an individual, a game or a server? Can a user belong to multiple games? Are GM-only records secret from players? Can references be shared or copied? Decide who can upload, view, change, delete and export each type of record.
 2. **Add authenticated identities and membership.** Model account-to-game roles and character access independently from current local profile labels. Provide account lifecycle and a migration/adoption path for existing games and profiles. A successful login establishes identity, not authorization.
 3. **Enforce authorization everywhere.** Restrict every collection operation, expansion, relation, file and realtime subscription. Protect custom routes independently: check the authenticated caller against all affected source and destination records inside the relevant operation. Audit other routes, admin surfaces, imports and background jobs. Filtered UI is only a projection of server permissions.
 4. **Redesign catalog tenancy and identity if users bring their own sources.** A global `(system,type,source,source_id)` key can merge users' records and expose or overwrite their edits. Choose tenant/catalog ownership, scoped uniqueness, data migration and reference remapping; preserve stable IDs where possible. Make cross-tenant references impossible without explicit authorized sharing.
 5. **Protect secrets and manage operations.** HTTPS, a well-defined reverse-proxy trust boundary, credential/token handling, rate limiting, service updates, monitoring, full backups, verified restore, capacity and incident response all become service responsibilities. Review SQLite's single-host operational fit against the actual workload before changing database or stack.
-6. **Test adversarially.** Use at least two unrelated users/groups, a GM and a player. Test ordinary API operations, custom routes, direct IDs, expansions, realtime, file access, cross-game transfers, notes, exports, account revocation and migration. A denied UI control alone is not a security test.
+6. **Test adversarially.** Use at least two unrelated users/groups, a GM and a player. Test ordinary API operations, custom routes, direct IDs, expansions, realtime, cross-game transfers, exports, account revocation and migration. A denied UI control alone is not a security test.
 
-If the goal is just “connect to my existing table remotely,” start with the VPN model and evaluate whether all participants really are trusted with all data. If the goal is a hosted product with isolated campaigns, treat the breakdown above as prerequisites to exposure.
+If the goal is just “connect to my existing table remotely,” start with the VPN model and evaluate whether all participants really are trusted with all data. If the goal is a hosted product with isolated games, treat the breakdown above as prerequisites to exposure.
 
 ## Copyright and user-supplied data
 
@@ -47,6 +47,6 @@ A login gate or the fact that a user supplied a file does not automatically gran
 
 Why is a system-wide catalog the difficult part of adding accounts?
 
-**Suggested answer:** Its records and stable-identity index currently have no owner. Two users importing the same identity would reach the same global record; their source data and user-authored notes could collide or become accessible across groups. A hosted design must define ownership, uniqueness, permissions and migration for existing references, not just put a login screen in front of `/games`.
+**Suggested answer:** Its records and stable-identity index currently have no owner. Two users importing the same identity would reach the same global record; their source data and user-authored catalog notes could collide or become accessible across groups. A hosted design must define ownership, uniqueness, permissions and migration for existing references, not just put a login screen in front of `/games`.
 
 Further reading: [PocketBase project](https://github.com/pocketbase/pocketbase), [PocketBase API rules](https://pocketbase.io/docs/api-rules-and-filters/), and [Laravel broadcasting](https://laravel.com/docs/13.x/broadcasting). Verify documentation against the pinned versions before implementation.

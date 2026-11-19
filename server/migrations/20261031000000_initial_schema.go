@@ -81,10 +81,22 @@ func init() {
 			return err
 		}
 
-		systemRecord := core.NewRecord(systems)
-		systemRecord.Set("key", "dnd5e")
-		systemRecord.Set("name", "D&D 5e")
-		return app.Save(systemRecord)
+		for _, seed := range []struct {
+			key  string
+			name string
+		}{
+			{key: "dnd5e", name: "D&D 5e"},
+			{key: "adnd2e", name: "AD&D 2e"},
+			{key: "ose", name: "OSE"},
+		} {
+			systemRecord := core.NewRecord(systems)
+			systemRecord.Set("key", seed.key)
+			systemRecord.Set("name", seed.name)
+			if err := app.Save(systemRecord); err != nil {
+				return err
+			}
+		}
+		return nil
 	}, func(app core.App) error {
 		for _, name := range []string{"characters", "games", "profiles", "systems"} {
 			collection, err := app.FindCollectionByNameOrId(name)

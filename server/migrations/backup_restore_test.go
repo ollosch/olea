@@ -10,7 +10,7 @@ import (
 	"github.com/pocketbase/pocketbase/core"
 )
 
-func TestStoppedDataDirectoryCopyRestoresCampaignAndCatalogEdits(t *testing.T) {
+func TestStoppedDataDirectoryCopyRestoresGameAndCatalogEdits(t *testing.T) {
 	root := t.TempDir()
 	sourceDir := filepath.Join(root, "source")
 	restoreDir := filepath.Join(root, "restored")
@@ -27,7 +27,7 @@ func TestStoppedDataDirectoryCopyRestoresCampaignAndCatalogEdits(t *testing.T) {
 		t.Fatal(err)
 	}
 	game := saveBackupFixtureRecord(t, app, "games", map[string]any{
-		"name":   "Backup fixture campaign",
+		"name":   "Backup fixture game",
 		"system": system.Id,
 	})
 	catalog := saveBackupFixtureRecord(t, app, "catalog", map[string]any{
@@ -58,8 +58,8 @@ func TestStoppedDataDirectoryCopyRestoresCampaignAndCatalogEdits(t *testing.T) {
 	}
 
 	restoredGame, err := restored.FindRecordById("games", game.Id)
-	if err != nil || restoredGame.GetString("name") != "Backup fixture campaign" {
-		t.Fatalf("campaign was not restored: record=%v err=%v", restoredGame, err)
+	if err != nil || restoredGame.GetString("name") != "Backup fixture game" {
+		t.Fatalf("game was not restored: record=%v err=%v", restoredGame, err)
 	}
 	restoredCatalog, err := restored.FindRecordById("catalog", catalog.Id)
 	if err != nil {

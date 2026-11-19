@@ -20,7 +20,7 @@ The source contains a placeholder to make a Go build possible before building th
 
 ## Ordinary collection request
 
-Example: the game list in `src/views/GamesView.vue` calls:
+Example: the game list in the new UI will call:
 
 ```ts
 pb.collection('games').getFullList({ sort: 'name', expand: 'system' })
@@ -44,19 +44,19 @@ This is compare-and-update, not a universal version check. `VersionedRecord` inc
 
 ## Custom request: transfer
 
-`InventoryView.vue` posts an item ID, quantity and destination to `/api/olea/transfers/item`. The handler binds `transfers.ItemRequest`, calls `transfers.Item`, returns 204 on success and a bad-request response on error. In one transaction `Item` loads the item and both stores, verifies same-game ownership and quantity/containment constraints, then moves or splits the item. For a container, `moveContents` recursively updates descendants. Currency uses a separate atomic transfer endpoint. See the complete flow in [05](05-journeys-and-recipes.md).
+The inventory UI posts an item ID, quantity and destination to `/api/olea/transfers/item`. The handler binds `transfers.ItemRequest`, calls `transfers.Item`, returns 204 on success and a bad-request response on error. In one transaction `Item` loads the item and both stores, verifies same-game ownership and quantity/containment constraints, then moves or splits the item. For a container, `moveContents` recursively updates descendants. Currency uses a separate atomic transfer endpoint. See the complete flow in [05](05-journeys-and-recipes.md).
 
 These are domain consistency checks, not caller authorization. The current route handlers do not verify a user or game membership. If online access is added, a custom route must check the caller and every affected source/destination even if collection API rules are also tightened.
 
 ## Realtime and reconnection
 
-`InventoryView.vue`, `GameEncountersView.vue` and `PlayerEncounterView.vue` subscribe to relevant collections using `pb.collection(...).subscribe('*', callback)`. The callbacks reload affected data; they are not client-side transactions and can receive multiple events. Views unsubscribe on unmount and re-subscribe on reconnect/focus. `App.vue` checks health on startup, online, focus and visibility changes and emits `olea-reconnected` after a successful check.
+The new UI will subscribe to relevant collections using `pb.collection(...).subscribe('*', callback)`. The callbacks reload affected data; they are not client-side transactions and can receive multiple events. Views unsubscribe on unmount and re-subscribe on reconnect/focus. `App.vue` checks health on startup, online, focus and visibility changes and emits `olea-reconnected` after a successful check.
 
 Current behavior is not a full offline-first app: no queued writes or local database sync is described. A disconnected browser can display old information until it refreshes; a failed write should not be assumed committed. Inventory preserves certain active edit snapshots. Combat has its own draft-refresh logic. The player view calls its full `load()` on every event, setting `loading` and potentially changing the layout. These differences matter for UX work.
 
 ## Status and errors
 
-The custom endpoints use JSON or 204 on success. Examples: table save/copy returns 200 with `{ id }`, update and transfers return 204, invalid input returns 400, stale guarded update returns 409. This is the current Olea implementation, not a promise that every PocketBase endpoint uses identical statuses. Errors can be translated by the frontend (`isConflict`, `transferError`). Never rely solely on a screen message as proof of which server check ran.
+The custom endpoints use JSON or 204 on success. Examples: update and transfers return 204, invalid input returns 400, and a stale guarded update returns 409. This is the current Olea implementation, not a promise that every PocketBase endpoint uses identical statuses. Errors can be translated by the frontend (`isConflict`, `transferError`). Never rely solely on a screen message as proof of which server check ran.
 
 ## Checkpoint
 

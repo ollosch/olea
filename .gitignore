@@ -1,8 +1,6 @@
 # User-supplied game data and runtime databases must stay local.
 /data/
 /pb_data/
-/server/pb_data/
-/poc_data/
 
 # Dependencies, generated assets, and binaries.
 /node_modules/
@@ -10,6 +8,5 @@
 /dist/
 /bin/
 /test-results/
-/playwright-report/
 *.log
 .DS_Store

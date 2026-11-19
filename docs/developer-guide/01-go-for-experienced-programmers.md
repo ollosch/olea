@@ -55,10 +55,10 @@ Go passes arguments by value, **including** pointers, slice headers and maps. A 
 
 ```go
 func Parse(input io.Reader) (Document, error) { /* ... */ }
-func (entry *Entry) UnmarshalJSON(data []byte) error { /* ... */ }
+func (record *core.Record) Set(key string, value any) { /* ... */ }
 ```
 
-The second function is a method with an explicit receiver. A pointer receiver can modify the pointed-to value, as `randomtables.Entry.UnmarshalJSON` does with `*entry = Entry{...}`. A value receiver operates on a copy of the receiver, although fields such as maps or slices can still refer to shared data.
+The second function is a method with an explicit receiver. A pointer receiver can modify the pointed-to value, as PocketBase's `(*core.Record).Set` does. A value receiver operates on a copy of the receiver, although fields such as maps or slices can still refer to shared data.
 
 An interface specifies methods, not an inheritance hierarchy. A type satisfies an interface implicitly when its method set matches; there is no `implements` clause. `io.Reader` is an interface with `Read`, so `Parse` can consume a file or another reader. `core.App` is PocketBase's application interface, passed explicitly to functions; the concrete implementation is a framework concern. `any` is an alias for `interface{}`: a value of arbitrary type, not a TypeScript compile-time generic.
 
@@ -87,43 +87,42 @@ The caller receives both a result and an `error`; `nil` means no error. `defer` 
 
 `[3]int` is a fixed-size array; `[]int` is a slice describing a window into an underlying array. `append` returns a new slice header and may allocate another array, so assign its result. `map[string]int` is a hash map. `value, ok := m[key]` distinguishes a missing key from a present zero value. Map iteration order is unspecified; sort when output must be deterministic.
 
-`for _, entry := range entries` copies each entry value into the loop variable. `append([]Entry(nil), entries...)` in `randomtables.Validate` copies the slice's elements before sorting; it is a shallow copy, not a recursive clone. The `...` expands a slice as variadic arguments. `make([]string, 0)` constructs a slice; `make(map[string]bool)` constructs a writable map.
+`for _, entry := range entries` copies each entry value into the loop variable. `append([]any{}, existing...)` in `dnd5eimport` copies a slice's elements before editing them; it is a shallow copy, not a recursive clone. The `...` expands a slice as variadic arguments. `make([]string, 0)` constructs a slice; `make(map[string]bool)` constructs a writable map. `catalogimport.Parse` uses a `seen` map to reject duplicate identities.
 
 ## JSON, optional values and explicit absence
 
-Look at `server/randomtables/tables.go`. `Entry.UnmarshalJSON` decodes `Min` and `Max` as `*int`: `nil` distinguishes missing or JSON `null` from a provided numeric zero. It rejects either missing endpoint, then dereferences the pointers. A plain `int` alone would conflate omission with `0`.
+Look at `server/catalogimport/import.go`. `InputRecord` uses `*int` for optional values such as `HPAverage`: `nil` distinguishes a missing or JSON `null` field from a provided numeric zero. Import code checks for `nil` before using the value. A plain `int` alone would conflate omission with `0`.
 
 `json.RawMessage` holds raw JSON bytes for deferred interpretation. `dnd5eimport.ParseSpells` extracts useful fields but keeps each raw source record in `Original`; `catalogimport.Import` later unmarshals it before storing. `json.NewDecoder(reader)` reads from an `io.Reader`; `json.Marshal` produces bytes, and struct tags control keys. `DisallowUnknownFields` is used by the neutral importer to reject unexpected input fields.
 
 ## Closures and transactions
 
-Functions are values and may capture surrounding variables. In `randomtables.Save`:
+Functions are values and may capture surrounding variables. In `catalogimport.Import`:
 
 ```go
-var result string
+var summary Summary
 err := app.RunInTransaction(func(tx core.App) error {
-    // look up and validate using tx
-    // save record using tx
-    result = record.Id
-    return nil
+    var err error
+    summary, err = importRecords(tx, systemKey, document)
+    return err
 })
-return result, err
+return summary, err
 ```
 
-The closure captures `result`; the transaction callback receives `tx` and returns an error. Success commits; an error rolls back. The `result` must not be interpreted as a committed record when `err != nil`. Do all related database reads/writes through `tx` in the callback. A transaction makes that operation atomic; it does not automatically make unrelated browser requests atomic.
+The closure captures `summary`; the transaction callback receives `tx` and returns an error. Success commits; an error rolls back. The `summary` must not be interpreted as a committed result when `err != nil`. Do all related database reads/writes through `tx` in the callback. A transaction makes that operation atomic; it does not automatically make unrelated browser requests atomic.
 
 ## Concurrency and tests
 
 `go f()` starts a goroutine; channels can communicate and synchronize. A Go HTTP server can handle overlapping requests, so shared mutable state needs synchronization. Most Olea domain code relies on database transactions rather than launching its own goroutines. `currency.SetDenominationsForTest` modifies a package-level map and explicitly warns it must be installed before concurrent requests. Do not copy that testing helper into a runtime configuration mechanism without synchronization.
 
-Go tests live in `_test.go`; functions named `TestXxx(t *testing.T)` are run by `go test`. Run one package with `go -C server test ./transfers`, or select a test with `go -C server test ./transfers -run TestName -v`. Read the test name and setup before assuming what it proves. `go test ./...` does not run Playwright; browser tests are separate.
+Go tests live in `_test.go`; functions named `TestXxx(t *testing.T)` are run by `go test`. Run one package with `go -C server test ./transfers`, or select a test with `go -C server test ./transfers -run TestName -v`. Read the test name and setup before assuming what it proves. `go test ./...` does not run the frontend helper checks; those use Bun.
 
 ## Read the code and checkpoint
 
 1. Read `server/dnd5eimport/spells.go` and identify the reader interface, the optional integer, error wrapping, loop, and result struct.
-2. Read `server/randomtables/tables.go` from `Entry` through `Save`. Why is the sorted list copied? Why must `tx` be used inside the transaction?
+2. Read `server/catalogimport/import.go` from `Import` through `importRecords`. Why must `tx` be used inside the transaction?
 3. Read `server/migrations/20261031000008_stashes.go`. What do the `field, ok` assertion and `*core.RelationField` mean?
 
-**Suggested answer:** Sorting the copy avoids changing the original table-entry slice; the transaction-bound `tx` keeps validation and writes in the same transaction. The assertion checks that the generic field is a pointer to a relation field; if not, the migration returns an error rather than panicking.
+**Suggested answer:** The transaction-bound `tx` keeps validation and writes in the same transaction. The assertion checks that the generic field is a pointer to a relation field; if not, the migration returns an error rather than panicking.
 
 Official references: [Go tour](https://go.dev/tour/), [Effective Go](https://go.dev/doc/effective_go), [language specification](https://go.dev/ref/spec), and [standard library](https://pkg.go.dev/std). Next: [02 — Domain and storage](02-domain-and-storage.md).
