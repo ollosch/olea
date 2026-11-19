@@ -27,11 +27,8 @@ import (
 	"olea/catalogimport"
 	"olea/dnd5eimport"
 	_ "olea/migrations"
-	"olea/randomtables"
 	"olea/recordupdate"
 	"olea/transfers"
-	"olea/vaultimport"
-	"olea/world"
 )
 
 // The placeholder keeps Go builds valid before the frontend is built.
@@ -51,7 +48,6 @@ func main() {
 	}
 
 	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: defaultDataDir})
-	world.RegisterHooks(app)
 	// Balance writes must use the guarded route or atomic transfer route.
 	protectBalances := func(e *core.RecordRequestEvent) error {
 		info, err := e.RequestInfo()
