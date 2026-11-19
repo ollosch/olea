@@ -59,7 +59,7 @@ The complete project checklist is in the README's “Built-in system capabilitie
 ## Traps worth remembering
 
 - **There is no general login or tenant policy.** `setPublicRules`, direct collection CRUD and custom endpoints are trusted-LAN choices.
-- **A green UI test isn't a data-integrity proof.** Backend Go tests exercise transactions and upgrades; frontend helper checks cover pure logic. Neither proves physical devices or printer alignment.
+- **A green UI test isn't a data-integrity proof.** Backend Go tests exercise transactions and the schema; frontend helper checks cover pure logic. Neither proves physical devices or printer alignment.
 - **The browser owns some domain behavior.** Combat creation, ordering and dice are not all on the server. A new client would need to respect those contracts or the logic must be moved intentionally.
 - **Existing `updated` is not the guarded-update comparison.** See `src/lib/records.ts` and `server/recordupdate/update.go`.
 - **Imports are not backups.** They can recover reference entries, not reconstruct game data that references them.

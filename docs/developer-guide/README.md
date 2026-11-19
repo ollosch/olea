@@ -1,6 +1,6 @@
 # Olea — Go and server learning guide
 
-This is a human learning guide for an experienced programmer who knows Vue, Java, C/C++ and SML but is new to Go. It is inspired by the structure of the Olgur developer guide: read the explanation, open the real code, trace a journey, then try the checkpoint. This is a snapshot of the working tree reviewed on 2026-11-08, including local changes. If this guide and the code disagree, the code wins.
+This is a human learning guide for an experienced programmer who knows Vue, Java, C/C++ and SML but is new to Go. It is inspired by the structure of the Olgur developer guide: read the explanation, open the real code, trace a journey, then try the checkpoint. This is a snapshot of the working tree reviewed on 2026-11-19 after the scope reduction. If this guide and the code disagree, the code wins.
 
 The goal is to make you productive reading and changing Olea's server, not to replace the Go language specification or PocketBase documentation. Olea evolves, and PocketBase is still pre-1.0; check the versions in `server/go.mod` and `package.json` when consulting external documentation.
 
@@ -41,7 +41,7 @@ The server does not bundle reference content. The host can import local material
 server/
   main.go              entry point; PocketBase setup, hooks, CLI commands, HTTP routes
   go.mod, go.sum       Go module, versions and integrity records
-  migrations/          versioned schema/data changes and upgrade tests
+  migrations/          baseline schema and migration tests
   catalogimport/       neutral catalog format, validation, transactional upsert
   dnd5eimport/         5e spell, creature and item source adapters
   adnd2eimport/        2e spell and creature source adapters

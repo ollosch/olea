@@ -40,11 +40,11 @@ In `server/main.go`, the CLI commands run migrations, open files, defer their cl
 
 ## Migrations: what's really running
 
-Every migration file is in `package migrations`, defines `init()`, and calls `m.Register(up, down)`. The import in `main.go` initializes the package and registers these functions. PocketBase maintains applied migration history in the data directory. A fresh directory runs all migrations; an existing one runs only pending migrations. Inspect the complete sequence: `20261031000012_combat_upgrade.go`, for example, accounts for databases where an earlier encounter migration had already run without the later live-combat collections.
+Every migration file is in `package migrations`, defines `init()`, and calls `m.Register(up, down)`. The import in `main.go` initializes the package and registers these functions. PocketBase maintains applied migration history in the data directory. A fresh directory runs all registered migrations; an existing one runs only pending migrations. The pre-release schema was squashed into `20261031000000_initial_schema.go`, which creates every collection in final form. Add new migrations after it.
 
-An applied migration is not automatically replayed just because its file is edited. Add a new migration for a schema or data change, then test a fresh install **and** an upgrade from populated older data plus restart. Down functions exist, but do not assume every downgrade recovers information lost by an upgrade. `20261031000016_currency_balances.go` is a deliberate one-way data migration: old balance columns remain as a snapshot while the JSON balances become authoritative.
+An applied migration is not automatically replayed just because its file is edited. Add a new migration for a schema or data change, then test a fresh install **and** an upgrade from the previous schema plus restart. Down functions exist, but do not assume every downgrade recovers information lost by an upgrade.
 
-Useful tests include `server/migrations/upgrade_integration_test.go`, `backup_restore_test.go`, `currency_balances_test.go`, and `combat_active_participant_test.go`. `go -C server test ./migrations` exercises this package; `go -C server test ./...` covers all backend packages. Read test setup to understand exactly which old state is simulated.
+Useful tests include `server/migrations/backup_restore_test.go` and `server/migrations/schema_scope_test.go`. `go -C server test ./migrations` exercises this package; `go -C server test ./...` covers all backend packages. Read test setup to understand exactly what is asserted.
 
 ## Build, data and backup
 
@@ -56,6 +56,6 @@ A server rebuild does not itself delete the database. A new empty `--dir` is a f
 
 Why is deleting the importer after a one-time import not obviously simplification?
 
-**Suggested answer:** It would remove working format parsing, diagnostics and the ability to add or refresh source data without destroying IDs or user edits. It would not remove the need for backups or migrations. In this project the importers stay during development and can be retired after the final catalog load; keep `data/` until that load is verified. A future simplification should be based on actual maintenance and tested against existing catalog relations and identities.
+**Suggested answer:** It would remove working format parsing, diagnostics and the ability to add or refresh source data without destroying IDs or user edits. It would not remove the need for backups or migrations. In this project the importers stay during development and can be retired after the final catalog load; keep `data/` until that load is verified. A future simplification should be based on actual maintenance and tested against existing catalog references and identities.
 
 Next: [05 — Journeys and recipes](05-journeys-and-recipes.md).

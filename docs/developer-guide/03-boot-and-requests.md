@@ -28,7 +28,7 @@ pb.collection('games').getFullList({ sort: 'name', expand: 'system' })
 
 `src/lib/pocketbase.ts` constructs the SDK client. PocketBase handles its collection endpoint, rule evaluation, filtering/expansion, schema validation and persistence. The `games` schema comes from migrations; many collections call `setPublicRules`, which sets empty public rules. The client receives records and expanded relations. These records are not Laravel models with project-owned controllers or resource classes.
 
-There is a request hook specifically for `inventories` and `stashes`: `protectBalances` checks the request body and rejects direct create/update of `balances` and legacy denomination fields. It calls `e.Next()` to continue the framework hook chain. Internal Go saves performed through domain functions are a different path from those client record requests; the guarded and transfer endpoints enforce their own rules.
+There is a request hook specifically for `inventories` and `stashes`: `protectBalances` checks the request body and rejects direct create/update of `balances`. It calls `e.Next()` to continue the framework hook chain. Internal Go saves performed through domain functions are a different path from those client record requests; the guarded and transfer endpoints enforce their own rules.
 
 ## Custom request: guarded update
 
@@ -38,7 +38,7 @@ There is a request hook specifically for `inventories` and `stashes`: `protectBa
 2. It sends `POST /api/olea/records/{collection}/{id}/update` with `{ expected, fields }`.
 3. The handler in `server/main.go` binds JSON and calls `recordupdate.Update(re.App, ...)`. It returns 409 for `ErrConflict`, 400 for other errors, and 204 for success.
 4. `server/recordupdate/update.go` independently validates collection/field allowlists and required expected fields. Inside a transaction it loads the record, compares all supplied expected fields, checks currency constraints if relevant, then saves.
-5. The view handles a conflict by refreshing authoritative values and notifying the user. Different views currently have different draft behavior; inspect the caller before assuming drafts survive.
+5. The caller handles a conflict by refreshing authoritative values and notifying the user. The UI must decide how drafts survive a refresh.
 
 This is compare-and-update, not a universal version check. `VersionedRecord` includes `updated`, but this implementation compares an explicit set of fields; `updated` is not used as a revision token. The frontend helper sends all configured conflict fields, while the backend checks the expected keys it is given and requires an expected value for each field being written. Protecting a new field requires coordinating **both** allowlists and deciding what must be compared.
 
@@ -50,9 +50,9 @@ These are domain consistency checks, not caller authorization. The current route
 
 ## Realtime and reconnection
 
-The new UI will subscribe to relevant collections using `pb.collection(...).subscribe('*', callback)`. The callbacks reload affected data; they are not client-side transactions and can receive multiple events. Views unsubscribe on unmount and re-subscribe on reconnect/focus. `App.vue` checks health on startup, online, focus and visibility changes and emits `olea-reconnected` after a successful check.
+The new UI will subscribe to relevant collections using `pb.collection(...).subscribe('*', callback)`. The callbacks reload affected data; they are not client-side transactions and can receive multiple events. It should unsubscribe on unmount and re-subscribe on reconnect/focus. Health checks and reconnect behavior are UI work still to be built.
 
-Current behavior is not a full offline-first app: no queued writes or local database sync is described. A disconnected browser can display old information until it refreshes; a failed write should not be assumed committed. Inventory preserves certain active edit snapshots. Combat has its own draft-refresh logic. The player view calls its full `load()` on every event, setting `loading` and potentially changing the layout. These differences matter for UX work.
+This is not a full offline-first app: there are no queued writes or local database sync. A disconnected browser can display old information until it refreshes; a failed write should not be assumed committed. The future UI must decide how active drafts survive realtime refreshes.
 
 ## Status and errors
 

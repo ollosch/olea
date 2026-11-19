@@ -128,15 +128,15 @@ AD&D 2e is available as a system after migration. Import the supplied local spel
 
 For D&D 5e carrying weight, coins use the standard 50 coins per pound; each denomination is stored and displayed as a separate nonnegative whole-number balance. This is a fixed 5e convention in Olea, not a configurable variant rule.
 
-Currency balances are stored as a denomination-keyed JSON object on each inventory or stash. A one-way migration copies every legacy balance, including zeroes; the old columns remain as a historical snapshot and are no longer authoritative. Unsupported balances are retained and cannot be silently removed or changed. Guarded balance edits and transfers check the game's registered denomination set; the server's `server/currency` registry must be updated alongside the frontend capability definition for each built-in system.
+Currency balances are stored as a denomination-keyed JSON object in `balances` on each inventory or stash. Unsupported balances are retained and cannot be silently removed or changed. Guarded balance edits and transfers check the game's registered denomination set; the server's `server/currency` registry must be updated alongside the frontend capability definition for each built-in system.
 
-AD&D 2e and unknown systems currently have no verified denomination or coin-weight rules configured. Legacy nonzero balances remain visible as unsupported, and their coin weight and carried total are unknown. Item weights and capacity can still be entered in manual units. Party totals include character inventories and the party stash only.
+AD&D 2e and unknown systems currently have no verified denomination or coin-weight rules configured. Unsupported nonzero balances remain visible, and their coin weight and carried total are unknown. Item weights and capacity can still be entered in manual units. Party totals include character inventories and the party stash only.
 
 ## Encounters and player display
 
 Encounters are reusable preparation groups; starting combat creates independent live participants whose HP, initiative, conditions and notes are separate from preparation. The GM can optionally expose the active encounter, initiative, enemy names, enemy HP and conditions for player display. These settings are all off by default and only hide details in the UI. This is a trusted-LAN application: they are not access controls, and connected devices can still query local records through the API.
 
-D&D 5e uses highest initiative first and supports d20 initiative and Dexterity-derived modifiers. AD&D 2e and unregistered systems use manual turn order and initiative; arrows arrange participants. The active participant remains selected when ordering changes. Existing active combats retain their previously selected participant during migration. AD&D creature HP rolls are available only for the simple hit-dice notation described above.
+D&D 5e uses highest initiative first and supports d20 initiative and Dexterity-derived modifiers. AD&D 2e and unregistered systems use manual turn order and initiative; arrows arrange participants. The active participant remains selected when ordering changes. AD&D creature HP rolls are available only for the simple hit-dice notation described above.
 
 ## Paper cards
 
@@ -160,4 +160,4 @@ Shared collections own game data, transactions and user edits. Catalog originals
 
 Catalog filters use the same definitions and matching helpers in browsing and pickers. Common imported attributes remain queryable columns; additional system-specific attributes can be read from paths under the preserved `original_json` object without adding shared schema columns. The new interface will load the selected system and type for filtering and pagination; very large catalogs may need a server-side query strategy later.
 
-Frontend helper checks can be run with `bun src/lib/inventedSystem.test.ts` and the other `src/lib/*.test.ts` files. The Go suite includes fresh schema and populated pre-milestone upgrade/restart coverage.
+Frontend helper checks can be run with `bun src/lib/inventedSystem.test.ts` and the other `src/lib/*.test.ts` files. The Go suite includes fresh-schema, backup/restore and domain behavior coverage.

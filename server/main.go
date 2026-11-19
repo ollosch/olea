@@ -54,10 +54,8 @@ func main() {
 		if err != nil {
 			return err
 		}
-		for _, key := range []string{"balances", "cp", "sp", "ep", "gp", "pp"} {
-			if _, present := info.Body[key]; present {
-				return e.BadRequestError("Currency balances must be changed through the guarded currency routes.", nil)
-			}
+		if _, present := info.Body["balances"]; present {
+			return e.BadRequestError("Currency balances must be changed through the guarded currency routes.", nil)
 		}
 		return e.Next()
 	}

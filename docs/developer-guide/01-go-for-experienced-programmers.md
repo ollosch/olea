@@ -69,7 +69,7 @@ field, ok := items.Fields.GetByName("inventory").(*core.RelationField)
 if !ok { return fmt.Errorf("inventory relation field is missing") }
 ```
 
-The two-result form is safe if the type is different. The single-result form panics on mismatch. See `server/migrations/20261031000008_stashes.go`.
+The two-result form is safe if the type is different. The single-result form panics on mismatch. See `server/migrations/schema_scope_test.go`.
 
 ## Errors and cleanup
 
@@ -121,7 +121,7 @@ Go tests live in `_test.go`; functions named `TestXxx(t *testing.T)` are run by 
 
 1. Read `server/dnd5eimport/spells.go` and identify the reader interface, the optional integer, error wrapping, loop, and result struct.
 2. Read `server/catalogimport/import.go` from `Import` through `importRecords`. Why must `tx` be used inside the transaction?
-3. Read `server/migrations/20261031000008_stashes.go`. What do the `field, ok` assertion and `*core.RelationField` mean?
+3. Read `server/migrations/schema_scope_test.go`. What do the `field, ok` assertion and `*core.RelationField` mean?
 
 **Suggested answer:** The transaction-bound `tx` keeps validation and writes in the same transaction. The assertion checks that the generic field is a pointer to a relation field; if not, the migration returns an error rather than panicking.
 

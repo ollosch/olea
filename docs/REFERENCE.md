@@ -90,7 +90,7 @@ There are no campaign, entity, relation, mention, map, FTS or random-table colle
 - `transfers`: atomic item/coin moves; guards containers against cycles and cross-game transfers.
 - `recordupdate.Update`: guarded field updates with conflict detection; currency balances are special.
 - `currency`: server-side denomination registry; the frontend `src/lib/systems.ts` registry must agree.
-- Migrations create the schema and seed `dnd5e`, `adnd2e` and `ose`. There are no world/random-table migrations.
+- `server/migrations/20261031000000_initial_schema.go` is the single pre-release baseline. It creates all collections in final form and seeds `dnd5e`, `adnd2e` and `ose`; add new migrations after it.
 
 ## Key frontend helpers
 

@@ -4,13 +4,13 @@
 
 Yes, it is feasible without changing the stack. It is not just adding a login page. For a small private table, a host-controlled VPN connecting trusted participants to the existing server is a smaller operational change than turning Olea into a public multi-tenant service. For a public service, authentication, authorization, catalog ownership, privacy, migration and operations form a substantial separate project. The difficulty depends on whether one trusted group shares one installation or many unrelated groups share one server; estimate only after choosing that model and auditing every path.
 
-Neither the UI improvement plan nor this guide implements online access. Discuss a deployment or stack change with the owner before doing it.
+This guide does not implement online access. Discuss a deployment or stack change with the owner before doing it.
 
 ## What exists today
 
 - The app listens on a LAN interface by default and stores data locally; it serves Vue, ordinary PocketBase collection endpoints and custom routes (`server/main.go`).
 - `profiles` are ordinary records for display/ownership labels and preferences, not accounts. Their IDs do not prove identity.
-- `setPublicRules` gives many collections public CRUD. Several views call PocketBase collection CRUD directly. Custom routes use `re.App` and do not authenticate a user or enforce membership.
+- `setPublicRules` gives many collections public CRUD. The future UI will call PocketBase collection CRUD directly. Custom routes use `re.App` and do not authenticate a user or enforce membership.
 - `encounter_visible` and other switches change the player-facing UI. A connected client can still access data through the public API; hiding enemy details is not an authorization boundary.
 - Catalog records are system-wide, not scoped to an owner or game; current unique identity includes system/type/source/source_id, with no user or tenant key.
 
