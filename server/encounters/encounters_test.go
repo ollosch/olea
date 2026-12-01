@@ -5,7 +5,7 @@ import (
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
-	_ "olea/migrations"
+	_ "olise/migrations"
 )
 
 func TestEncounterPreparationIsIndependentAndCascadesWithGame(t *testing.T) {

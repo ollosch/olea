@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"olea/catalogimport"
+	"olise/catalogimport"
 )
 
 // Result contains normalized catalog records and explicit reasons for omitted input.

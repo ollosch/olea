@@ -1,4 +1,4 @@
-module olea
+module olise
 
 go 1.27.3
 

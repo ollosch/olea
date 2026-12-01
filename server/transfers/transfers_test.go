@@ -6,8 +6,8 @@ import (
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
-	"olea/currency"
-	_ "olea/migrations"
+	"olise/currency"
+	_ "olise/migrations"
 )
 
 func testApp(t *testing.T) core.App {

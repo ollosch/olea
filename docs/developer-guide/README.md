@@ -1,19 +1,19 @@
-# Olea — Go and server learning guide
+# Olise — Go and server learning guide
 
 This is a human learning guide for an experienced programmer who knows Vue, Java, C/C++ and SML but is new to Go. It is inspired by the structure of the Olgur developer guide: read the explanation, open the real code, trace a journey, then try the checkpoint. This is a snapshot of the working tree reviewed on 2026-11-19 after the scope reduction. If this guide and the code disagree, the code wins.
 
-The goal is to make you productive reading and changing Olea's server, not to replace the Go language specification or PocketBase documentation. Olea evolves, and PocketBase is still pre-1.0; check the versions in `server/go.mod` and `package.json` when consulting external documentation.
+The goal is to make you productive reading and changing Olise's server, not to replace the Go language specification or PocketBase documentation. Olise evolves, and PocketBase is still pre-1.0; check the versions in `server/go.mod` and `package.json` when consulting external documentation.
 
 ## The one-minute picture
 
-Olea is a local-network TTRPG companion. A Vue app runs in a browser. A Go executable embeds PocketBase, which uses SQLite for persistent data, exposes collection APIs and realtime subscriptions, and serves the built Vue app. Olea adds Go code for imports and operations that need transactional validation. Browsers talk to that one local server; no internet is required at runtime.
+Olise is a local-network TTRPG companion. A Vue app runs in a browser. A Go executable embeds PocketBase, which uses SQLite for persistent data, exposes collection APIs and realtime subscriptions, and serves the built Vue app. Olise adds Go code for imports and operations that need transactional validation. Browsers talk to that one local server; no internet is required at runtime.
 
 ```text
 Host machine                       Other devices on trusted LAN
 ┌─────────────────────────────┐    ┌──────────────────────────┐
-│ Olea Go executable          │    │ Browser: Vue app         │
+│ Olise Go executable          │    │ Browser: Vue app         │
 │  PocketBase API + realtime  │◄───┤ HTTP + subscriptions     │
-│  custom /api/olea/* routes  │    └──────────────────────────┘
+│  custom /api/olise/* routes  │    └──────────────────────────┘
 │  embedded frontend assets   │
 │  imports / migrations       │
 └──────────────┬──────────────┘
@@ -61,7 +61,7 @@ src/
 ## Five ideas to retain
 
 1. **PocketBase provides ordinary collection CRUD.** There is no Laravel-style controller per collection in this repository. Schemas and access rules are created by Go migrations; the Vue client calls the PocketBase SDK.
-2. **Olea adds custom endpoints for some invariants.** `server/main.go` binds a request and delegates to packages such as `transfers` and `recordupdate`. Not every write goes through these endpoints.
+2. **Olise adds custom endpoints for some invariants.** `server/main.go` binds a request and delegates to packages such as `transfers` and `recordupdate`. Not every write goes through these endpoints.
 3. **A transaction belongs around a multi-record invariant.** In `transfers.Item`, source and destination are validated and changed using the transaction's `tx`, not the original `app`.
 4. **Imported content has two identities.** Stable source identity (`system`, `type`, `source`, `source_id`) finds an existing catalog record on reimport; the PocketBase `id` is the record relation used by inventories, spellbooks, encounters and other collections.
 5. **UI restrictions aren't authorization.** The server currently assumes trusted LAN participants. A screen that hides a button or enemy name does not prevent an API client from reading or writing records.

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"olea/currency"
+	"olise/currency"
 
 	"github.com/pocketbase/pocketbase/core"
 )

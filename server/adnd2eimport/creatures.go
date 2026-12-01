@@ -11,7 +11,7 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
-	"olea/catalogimport"
+	"olise/catalogimport"
 )
 
 // ParseCreatures reads only appendix/<slug>/index.html, avoiding duplicate print pages.

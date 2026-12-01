@@ -6,8 +6,8 @@ import (
 
 	"github.com/pocketbase/pocketbase"
 	"github.com/pocketbase/pocketbase/core"
-	"olea/currency"
-	_ "olea/migrations"
+	"olise/currency"
+	_ "olise/migrations"
 )
 
 func TestGuardedUpdateRejectsStaleWriteAndUnexpectedFields(t *testing.T) {

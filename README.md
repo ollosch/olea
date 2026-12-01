@@ -1,10 +1,10 @@
-# Olea
+# Olise
 
 A local-network TTRPG companion for preparing games and managing the details at the table. The frontend is being redesigned; the current frontend is a placeholder.
 
 ## Current scope
 
-Olea manages the catalog (items, spells and creatures), character inventories, spellbooks, encounters and live combat/Turn Tracker. Notes stay in Obsidian: there is no vault import, note storage, map layer or random-table feature. Future Obsidian integration is one-way, linking into Olea encounters and the Turn Tracker.
+Olise manages the catalog (items, spells and creatures), character inventories, spellbooks, encounters and live combat/Turn Tracker. Notes stay in Obsidian: there is no vault import, note storage, map layer or random-table feature. Future Obsidian integration is one-way, linking into Olise encounters and the Turn Tracker.
 
 ## Architecture
 
@@ -47,7 +47,7 @@ Run the backend tests with `go -C server test ./...`. The reusable TypeScript do
 
 ### Ready-to-run release packages
 
-The release script builds the Vue frontend, embeds it in Olea, and creates ZIP packages containing a self-contained executable and a short start guide. It targets Linux, Windows and macOS on both amd64 and arm64:
+The release script builds the Vue frontend, embeds it in Olise, and creates ZIP packages containing a self-contained executable and a short start guide. It targets Linux, Windows and macOS on both amd64 and arm64:
 
 ```sh
 ./scripts/package-release.sh 1.0.0
@@ -55,20 +55,20 @@ The release script builds the Vue frontend, embeds it in Olea, and creates ZIP p
 
 The archives are written to `dist/release/` (or pass an output directory as the second argument). Building requires bun, Go and `zip`; the downloaded package does not require Node.js, Go, Docker or internet access to run. Cross-built packages still need a native smoke test on each target OS before a release is considered platform-verified.
 
-Extract the matching archive and start the executable from a terminal: `./olea` on Linux/macOS, or `olea.exe` in PowerShell on Windows. Keep that terminal open. Olea prints the local browser URL and detected network addresses when it is ready. Open a printed address on another phone or computer connected to the same Wi-Fi/local network. On first run, permit Olea through the host firewall for **private/local networks only**; if a device still cannot connect, check that both devices are on the same network and that the firewall allows the selected port. Avoid exposing Olea to the public internet: this is a trusted-LAN application without authentication or game-level access controls.
+Extract the matching archive and start the executable from a terminal: `./olise` on Linux/macOS, or `olise.exe` in PowerShell on Windows. Keep that terminal open. Olise prints the local browser URL and detected network addresses when it is ready. Open a printed address on another phone or computer connected to the same Wi-Fi/local network. On first run, permit Olise through the host firewall for **private/local networks only**; if a device still cannot connect, check that both devices are on the same network and that the firewall allows the selected port. Avoid exposing Olise to the public internet: this is a trusted-LAN application without authentication or game-level access controls.
 
-By default, game data is stored separately from the executable in the OS user configuration folder: `%AppData%\Olea` on Windows, `~/Library/Application Support/Olea` on macOS, and `$XDG_CONFIG_HOME/Olea` (normally `~/.config/Olea`) on Linux. Keep this entire `Olea` folder when upgrading or replacing the executable. For a custom writable location, pass PocketBase's `--dir` flag, for example `./olea serve --http=0.0.0.0:8090 --dir=/path/to/olea-data` (PowerShell: `./olea.exe serve --http=0.0.0.0:8090 --dir='D:\OleaData'`). The host address/port can also be changed with `--http=ADDRESS:PORT`; use `0.0.0.0` to accept connections on LAN interfaces.
+By default, game data is stored separately from the executable in the OS user configuration folder: `%AppData%\Olise` on Windows, `~/Library/Application Support/Olise` on macOS, and `$XDG_CONFIG_HOME/Olise` (normally `~/.config/Olise`) on Linux. Keep this entire `Olise` folder when upgrading or replacing the executable. For a custom writable location, pass PocketBase's `--dir` flag, for example `./olise serve --http=0.0.0.0:8090 --dir=/path/to/olise-data` (PowerShell: `./olise.exe serve --http=0.0.0.0:8090 --dir='D:\OliseData'`). The host address/port can also be changed with `--http=ADDRESS:PORT`; use `0.0.0.0` to accept connections on LAN interfaces.
 
 ### Build from source
 
 ```sh
 bun ci
 bun run build
-go -C server build -o ../bin/olea .
-./bin/olea serve --http=0.0.0.0:8090 --dir="$HOME/.config/Olea"
+go -C server build -o ../bin/olise .
+./bin/olise serve --http=0.0.0.0:8090 --dir="$HOME/.config/Olise"
 ```
 
-On Windows, build to `../bin/olea.exe` and run `bin\olea.exe` with the same arguments. PocketBase's admin UI is at `/_/`.
+On Windows, build to `../bin/olise.exe` and run `bin\olise.exe` with the same arguments. PocketBase's admin UI is at `/_/`.
 
 The binary also defaults to `serve --http=0.0.0.0:8090` if started with no arguments. Its default data directory is the OS user configuration folder described above; an explicit `--dir` overrides it. The data directory contains the SQLite database and other runtime files; it is local game data and must not be committed.
 
@@ -76,29 +76,29 @@ On upgrade, stop the running server, replace it with the newly built version, an
 
 ## Backup and restore
 
-Back up the **entire PocketBase data directory**, not just its SQLite database. It contains game records, imported catalog content, alternate descriptions and notes, uploaded files, and PocketBase metadata. Stop Olea first (Ctrl+C in the terminal running it), then copy the directory to a separate location outside the data directory. Keep backups somewhere safe and separate from the application install; the directory can contain private game data.
+Back up the **entire PocketBase data directory**, not just its SQLite database. It contains game records, imported catalog content, alternate descriptions and notes, uploaded files, and PocketBase metadata. Stop Olise first (Ctrl+C in the terminal running it), then copy the directory to a separate location outside the data directory. Keep backups somewhere safe and separate from the application install; the directory can contain private game data.
 
 On Linux, for the default data directory:
 
 ```sh
-mkdir -p "$HOME/olea-backups"
-cp -a "$HOME/.config/Olea" "$HOME/olea-backups/Olea-2026-11-01"
+mkdir -p "$HOME/olise-backups"
+cp -a "$HOME/.config/Olise" "$HOME/olise-backups/Olise-2026-11-01"
 ```
 
-On macOS, the default data directory is `~/Library/Application Support/Olea`; copy that complete folder while Olea is stopped. Create the parent backup folder first if it does not exist. On Windows, stop Olea and use File Explorer to copy the complete `%AppData%\Olea` folder to a separate backup location. Do not copy only `data.db`.
+On macOS, the default data directory is `~/Library/Application Support/Olise`; copy that complete folder while Olise is stopped. Create the parent backup folder first if it does not exist. On Windows, stop Olise and use File Explorer to copy the complete `%AppData%\Olise` folder to a separate backup location. Do not copy only `data.db`.
 
-To verify or restore a backup, copy the **whole backed-up directory** to a new location whose destination path does not already exist, then start Olea with that location as `--dir`. This leaves the original data untouched and lets PocketBase apply any pending migrations during startup:
+To verify or restore a backup, copy the **whole backed-up directory** to a new location whose destination path does not already exist, then start Olise with that location as `--dir`. This leaves the original data untouched and lets PocketBase apply any pending migrations during startup:
 
 ```sh
-cp -a "$HOME/olea-backups/Olea-2026-11-01" ./Olea-restore-check
-./bin/olea serve --http=127.0.0.1:8090 --dir=./Olea-restore-check
+cp -a "$HOME/olise-backups/Olise-2026-11-01" ./Olise-restore-check
+./bin/olise serve --http=127.0.0.1:8090 --dir=./Olise-restore-check
 ```
 
-On Windows, copy the backed-up folder to a new folder such as `Olea-restore-check` in File Explorer, then pass that folder to `bin\olea.exe serve --http=127.0.0.1:8090 --dir=./Olea-restore-check`. Check that expected games and catalog records are present before relying on the restored copy. To replace the original data after verification, stop Olea, move the current data directory aside, and copy the verified restored directory into its place; never merge a restore into a running or non-empty data directory. Keep the backup until the restored instance has been checked.
+On Windows, copy the backed-up folder to a new folder such as `Olise-restore-check` in File Explorer, then pass that folder to `bin\olise.exe serve --http=127.0.0.1:8090 --dir=./Olise-restore-check`. Check that expected games and catalog records are present before relying on the restored copy. To replace the original data after verification, stop Olise, move the current data directory aside, and copy the verified restored directory into its place; never merge a restore into a running or non-empty data directory. Keep the backup until the restored instance has been checked.
 
 ## Local catalog imports
 
-Catalog imports are explicitly invoked on the host; the application does not fetch or bundle reference data. `go -C server run . --dir=/path/to/olea-data catalog-import <system-key> <json-file>` accepts the source-neutral JSON interchange format below. Omit `--dir` to use the OS user configuration folder described above. The importer updates records with the same system/type/source/source_id and leaves alternate descriptions and notes intact.
+Catalog imports are explicitly invoked on the host; the application does not fetch or bundle reference data. `go -C server run . --dir=/path/to/olise-data catalog-import <system-key> <json-file>` accepts the source-neutral JSON interchange format below. Omit `--dir` to use the OS user configuration folder described above. The importer updates records with the same system/type/source/source_id and leaves alternate descriptions and notes intact.
 
 ```json
 {
@@ -121,12 +121,12 @@ Supported record types are `item`, `spell`, and `creature`. Each record requires
 For the supplied 5etools-style D&D 5e sources, use
 `go -C server run . --dir=pb_data dnd5e-import bestiary ../data/dnd5e_bestiary-mm.json`
 `go -C server run . --dir=pb_data dnd5e-import spells ../data/dnd5e_spells_phb.json`
-`go -C server run . --dir=/path/to/olea-data dnd5e-import items ../data/dnd5e_items.json`.
+`go -C server run . --dir=/path/to/olise-data dnd5e-import items ../data/dnd5e_items.json`.
 Paths are relative to `server/` because of `go -C server`. These importers retain complete source objects, including fields not yet modeled, and report skipped records or warnings. Spell schools are normalized to names; monster imports support string/object creature type and CR, fractional CR, HP average/formula, Dexterity and actions. Item imports retain type, weight, value, rarity and resolve available `_copy` inheritance with append/insert/replace entry modifications while preserving the original `_copy` definition in source JSON. Unresolved bases and unsupported modifications are skipped with warnings. `itemGroup` bundle definitions are counted and deliberately not imported as standalone items. Missing stats are preserved in original JSON and are not invented. Source JSON remains local and is not included in the repository.
 
-AD&D 2e is available as a system after migration. Import the supplied local spell index and pages together using `go -C server run . --dev=false --dir=/path/to/olea-data adnd2e-import spells ../data/adnd_spell_list.json ../data/adnd_spell_pages.json`; import the saved creature site with `go -C server run . --dev=false --dir=/path/to/olea-data adnd2e-import bestiary ../data/adnd_monstrous_compendium`. Import counts and warnings include duplicate or missing spell pages, unrecognized infoboxes, missing creature pages and multi-column/absent stat tables. Spell page IDs and creature appendix paths are stable import identities; reimport preserves alternate descriptions and notes. Full spell wikitext and the original creature content HTML are retained locally and rendered as text and tables rather than executed. The source-book filter uses the first recognizable cited book. Complex wiki syntax and creature variants may require consulting original source data; source files can be incomplete. For simple single-column whole-number hit dice with an optional positive bonus, encounter HP can be rolled using d8s; ambiguous, fractional or variable hit dice remain manual. No reference material is bundled.
+AD&D 2e is available as a system after migration. Import the supplied local spell index and pages together using `go -C server run . --dev=false --dir=/path/to/olise-data adnd2e-import spells ../data/adnd_spell_list.json ../data/adnd_spell_pages.json`; import the saved creature site with `go -C server run . --dev=false --dir=/path/to/olise-data adnd2e-import bestiary ../data/adnd_monstrous_compendium`. Import counts and warnings include duplicate or missing spell pages, unrecognized infoboxes, missing creature pages and multi-column/absent stat tables. Spell page IDs and creature appendix paths are stable import identities; reimport preserves alternate descriptions and notes. Full spell wikitext and the original creature content HTML are retained locally and rendered as text and tables rather than executed. The source-book filter uses the first recognizable cited book. Complex wiki syntax and creature variants may require consulting original source data; source files can be incomplete. For simple single-column whole-number hit dice with an optional positive bonus, encounter HP can be rolled using d8s; ambiguous, fractional or variable hit dice remain manual. No reference material is bundled.
 
-For D&D 5e carrying weight, coins use the standard 50 coins per pound; each denomination is stored and displayed as a separate nonnegative whole-number balance. This is a fixed 5e convention in Olea, not a configurable variant rule.
+For D&D 5e carrying weight, coins use the standard 50 coins per pound; each denomination is stored and displayed as a separate nonnegative whole-number balance. This is a fixed 5e convention in Olise, not a configurable variant rule.
 
 Currency balances are stored as a denomination-keyed JSON object in `balances` on each inventory or stash. Unsupported balances are retained and cannot be silently removed or changed. Guarded balance edits and transfers check the game's registered denomination set; the server's `server/currency` registry must be updated alongside the frontend capability definition for each built-in system.
 

@@ -1,16 +1,16 @@
-# Olea reference
+# Olise reference
 
 > Read this before exploring the repository. It exists so subagents do not re-analyse the whole app for every task. Verify specific files when a task depends on them, but start here.
 
 ## Current state
 
-- Olea is a mechanics companion: catalog (items, spells, creatures), inventories, spellbooks, encounters and live combat/Turn Tracker.
+- Olise is a mechanics companion: catalog (items, spells, creatures), inventories, spellbooks, encounters and live combat/Turn Tracker.
 - The world/notes layer was removed: no Obsidian vault import, entities, relations, mentions, maps, assets, FTS, closure paths, world snapshot or random tables.
 - Backend and domain logic for the remaining features are implemented and tested.
 - The previous Vue UI and its browser tests were deliberately removed in commit `dbe7c65`. Do **not** restore them. `src/App.vue` is a placeholder; the next UI is built from a clean slate for the reduced scope.
 - `data/` holds user-supplied source JSON for catalog imports and is Git-ignored. Keep it until the final catalog import is verified; runtime data can then be recreated from it.
 - `pb_data/` is disposable. Delete it to start from a fresh schema.
-- Obsidian remains the notes tool. Future integration is one-way: deep links to open an encounter in Olea, and an embeddable Turn Tracker view. Do not add vault import, note storage or two-way sync.
+- Obsidian remains the notes tool. Future integration is one-way: deep links to open an encounter in Olise, and an embeddable Turn Tracker view. Do not add vault import, note storage or two-way sync.
 
 ## Runtime and layout
 
@@ -82,9 +82,9 @@ There are no campaign, entity, relation, mention, map, FTS or random-table colle
 ## Key backend behavior
 
 - `server/main.go`: embeds `ui`, registers migrations, adds CLI catalog importers, custom routes:
-  - `/api/olea/transfers/item`
-  - `/api/olea/transfers/coins`
-  - `/api/olea/records/{collection}/{id}/update`
+  - `/api/olise/transfers/item`
+  - `/api/olise/transfers/coins`
+  - `/api/olise/records/{collection}/{id}/update`
 - `catalogimport.Import`: upserts by `system/type/source/source_id`, preserves record IDs, alternate descriptions and notes on reimport.
 - `catalogimport.Parse`: validates the source-neutral interchange document; `dnd5eimport` and `adnd2eimport` produce it.
 - `transfers`: atomic item/coin moves; guards containers against cycles and cross-game transfers.

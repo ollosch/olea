@@ -2,7 +2,7 @@
 
 ## The short answer
 
-Yes, it is feasible without changing the stack. It is not just adding a login page. For a small private table, a host-controlled VPN connecting trusted participants to the existing server is a smaller operational change than turning Olea into a public multi-tenant service. For a public service, authentication, authorization, catalog ownership, privacy, migration and operations form a substantial separate project. The difficulty depends on whether one trusted group shares one installation or many unrelated groups share one server; estimate only after choosing that model and auditing every path.
+Yes, it is feasible without changing the stack. It is not just adding a login page. For a small private table, a host-controlled VPN connecting trusted participants to the existing server is a smaller operational change than turning Olise into a public multi-tenant service. For a public service, authentication, authorization, catalog ownership, privacy, migration and operations form a substantial separate project. The difficulty depends on whether one trusted group shares one installation or many unrelated groups share one server; estimate only after choosing that model and auditing every path.
 
 This guide does not implement online access. Discuss a deployment or stack change with the owner before doing it.
 
@@ -24,7 +24,7 @@ Consequently, a reverse-proxy password or login-gated home page alone is insuffi
 | Private VPN to one host | VPN setup/access management and reliable host connectivity; app can continue to serve its private interface. | VPN members still have the same broad API access. Does not create per-user secrecy or legal rights to share content. |
 | Hosted service for separate groups | Real identities and permissions; tenant isolation; operational deployment; migration and content policies. | Substantial code/testing/operations work; hosting and sharing source material need rights review. |
 
-PocketBase is designed to provide authentication, collection rules and realtime, but existing rules and custom endpoints have to be redesigned and tested. Laravel also offers authentication and realtime integrations, and can retain Vue; choosing it would require migrating the current database, import behavior, transactions and client API, not merely enabling hosting. PocketBase's pre-1.0 backward-compatibility warning makes pinned versions and tested upgrades important. The current stack remains a reasonable choice for Olea's present use.
+PocketBase is designed to provide authentication, collection rules and realtime, but existing rules and custom endpoints have to be redesigned and tested. Laravel also offers authentication and realtime integrations, and can retain Vue; choosing it would require migrating the current database, import behavior, transactions and client API, not merely enabling hosting. PocketBase's pre-1.0 backward-compatibility warning makes pinned versions and tested upgrades important. The current stack remains a reasonable choice for Olise's present use.
 
 ## A hosted-service work breakdown
 

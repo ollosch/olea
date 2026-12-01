@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"olea/currency"
+	"olise/currency"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"

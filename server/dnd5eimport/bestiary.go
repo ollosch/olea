@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"olea/catalogimport"
+	"olise/catalogimport"
 )
 
 // ParseBestiary reads 5etools-style monster data, retaining complete source JSON.

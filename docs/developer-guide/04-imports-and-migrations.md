@@ -48,7 +48,7 @@ Useful tests include `server/migrations/backup_restore_test.go` and `server/migr
 
 ## Build, data and backup
 
-`bun run build` emits `server/ui/dist`, then `go -C server build` embeds those files in the executable. The database is **not** embedded. `pb_data/`, `data/`, generated assets and binaries are Git-ignored. Default runtime data is in the OS user configuration `Olea` directory unless `--dir` overrides it. The complete PocketBase data directory contains the SQLite database and other files/metadata; use the README's stop-server, copy-whole-directory and restore-to-a-new-location procedure.
+`bun run build` emits `server/ui/dist`, then `go -C server build` embeds those files in the executable. The database is **not** embedded. `pb_data/`, `data/`, generated assets and binaries are Git-ignored. Default runtime data is in the OS user configuration `Olise` directory unless `--dir` overrides it. The complete PocketBase data directory contains the SQLite database and other files/metadata; use the README's stop-server, copy-whole-directory and restore-to-a-new-location procedure.
 
 A server rebuild does not itself delete the database. A new empty `--dir` is a fresh database, not an upgrade. For experiments, choose a disposable path and inspect it before running anything; never point tests/import experiments at the owner's `pb_data/`.
 

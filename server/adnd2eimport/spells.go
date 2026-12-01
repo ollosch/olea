@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"olea/catalogimport"
+	"olise/catalogimport"
 )
 
 type Result struct {

@@ -19,7 +19,7 @@ case "$output_dir" in
 esac
 
 command -v npm >/dev/null 2>&1 || { printf 'npm is required to build the embedded frontend.\n' >&2; exit 1; }
-command -v go >/dev/null 2>&1 || { printf 'Go is required to build Olea.\n' >&2; exit 1; }
+command -v go >/dev/null 2>&1 || { printf 'Go is required to build Olise.\n' >&2; exit 1; }
 command -v zip >/dev/null 2>&1 || { printf 'zip is required to package release archives.\n' >&2; exit 1; }
 
 mkdir -p "$output_dir"
@@ -32,9 +32,9 @@ trap 'rm -rf "$staging_dir"' EXIT HUP INT TERM
 for target in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64; do
   os=${target%/*}
   arch=${target#*/}
-  executable=olea
+  executable=olise
   if [ "$os" = windows ]; then
-    executable=olea.exe
+    executable=olise.exe
   fi
 
   target_dir="$staging_dir/${os}_${arch}"
@@ -44,34 +44,34 @@ for target in linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 d
     -trimpath -ldflags='-s -w' -o "$target_dir/$executable" .
 
   cat > "$target_dir/README.txt" <<'EOF'
-Olea local-network TTRPG companion
+Olise local-network TTRPG companion
 
-Start Olea
+Start Olise
 
-Linux/macOS: open a terminal in this folder and run ./olea
-Windows: open PowerShell in this folder and run .\olea.exe
+Linux/macOS: open a terminal in this folder and run ./olise
+Windows: open PowerShell in this folder and run .\olise.exe
 
-Olea starts on port 8090 and prints the local-network addresses to open on
+Olise starts on port 8090 and prints the local-network addresses to open on
 this computer and on other devices connected to the same Wi-Fi/network. Keep
-the terminal window open while Olea is in use. If prompted, allow Olea through
+the terminal window open while Olise is in use. If prompted, allow Olise through
 the host firewall on your private network only.
 
 Campaign data is stored in the operating system's user configuration folder
-under Olea by default. Keep that folder when upgrading Olea. To choose another
+under Olise by default. Keep that folder when upgrading Olise. To choose another
 writable location, start the program with:
 
-  olea serve --http=0.0.0.0:8090 --dir="PATH_TO_DATA"
+  olise serve --http=0.0.0.0:8090 --dir="PATH_TO_DATA"
 
-On Windows, use olea.exe and a Windows path for PATH_TO_DATA. Back up the
-entire data folder only while Olea is stopped. Olea works without internet
+On Windows, use olise.exe and a Windows path for PATH_TO_DATA. Back up the
+entire data folder only while Olise is stopped. Olise works without internet
 access after it has been downloaded; browsers connect over the local network.
 EOF
 
-  archive="$staging_dir/olea-${version}-${os}-${arch}.zip"
+  archive="$staging_dir/olise-${version}-${os}-${arch}.zip"
   (cd "$target_dir" && zip -q -j "$archive" "$executable" README.txt)
 done
 
-for archive in "$staging_dir"/olea-"$version"-*.zip; do
+for archive in "$staging_dir"/olise-"$version"-*.zip; do
   mv "$archive" "$output_dir/"
 done
 

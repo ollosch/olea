@@ -17,7 +17,7 @@ The UI must send several combatant fields together, so a change elsewhere to one
 ## Journey 2: move a stack of items
 
 1. The inventory UI loads a character, game, inventory, stashes and items. `ensureInventory` finds or creates an inventory. It computes allowed UI targets, but a client can send a request independently of the UI.
-2. On move, `transferItem` validates the entered positive whole quantity and posts `{ itemId, quantity, destination }` to `/api/olea/transfers/item`.
+2. On move, `transferItem` validates the entered positive whole quantity and posts `{ itemId, quantity, destination }` to `/api/olise/transfers/item`.
 3. `main.go` calls `transfers.Item`. The transaction resolves source and destination and checks same game, quantity and container constraints. When the entire stack moves, it updates the same item; for a partial stack it reduces the original and creates a new item with copied relevant fields. A whole container's descendants move with it.
 4. On success the view reloads items. On failure it presents a server error where available. Other browser contexts receive updates and refresh their state.
 

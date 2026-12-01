@@ -23,12 +23,12 @@ import (
 	"github.com/pocketbase/pocketbase/tools/hook"
 	"github.com/spf13/cobra"
 
-	"olea/adnd2eimport"
-	"olea/catalogimport"
-	"olea/dnd5eimport"
-	_ "olea/migrations"
-	"olea/recordupdate"
-	"olea/transfers"
+	"olise/adnd2eimport"
+	"olise/catalogimport"
+	"olise/dnd5eimport"
+	_ "olise/migrations"
+	"olise/recordupdate"
+	"olise/transfers"
 )
 
 // The placeholder keeps Go builds valid before the frontend is built.
@@ -41,7 +41,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("Cannot determine the application data directory: %v", err)
 	}
-	defaultDataDir := filepath.Join(configDir, "Olea")
+	defaultDataDir := filepath.Join(configDir, "Olise")
 
 	if len(os.Args) == 1 {
 		os.Args = append(os.Args, "serve", "--http=0.0.0.0:8090")
@@ -186,7 +186,7 @@ func main() {
 		},
 	})
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		e.Router.POST("/api/olea/transfers/item", func(re *core.RequestEvent) error {
+		e.Router.POST("/api/olise/transfers/item", func(re *core.RequestEvent) error {
 			var request transfers.ItemRequest
 			if err := re.BindBody(&request); err != nil {
 				return re.BadRequestError("Invalid transfer request.", err)
@@ -196,7 +196,7 @@ func main() {
 			}
 			return re.NoContent(204)
 		})
-		e.Router.POST("/api/olea/transfers/coins", func(re *core.RequestEvent) error {
+		e.Router.POST("/api/olise/transfers/coins", func(re *core.RequestEvent) error {
 			var request transfers.CoinRequest
 			if err := re.BindBody(&request); err != nil {
 				return re.BadRequestError("Invalid transfer request.", err)
@@ -206,7 +206,7 @@ func main() {
 			}
 			return re.NoContent(204)
 		})
-		e.Router.POST("/api/olea/records/{collection}/{id}/update", func(re *core.RequestEvent) error {
+		e.Router.POST("/api/olise/records/{collection}/{id}/update", func(re *core.RequestEvent) error {
 			var request struct {
 				Expected map[string]any `json:"expected"`
 				Fields   map[string]any `json:"fields"`
@@ -239,7 +239,7 @@ func main() {
 		return e.Next()
 	})
 	app.OnServe().Bind(&hook.Handler[*core.ServeEvent]{
-		Id:       "oleaStartupAddresses",
+		Id:       "oliseStartupAddresses",
 		Priority: -10000,
 		Func: func(e *core.ServeEvent) error {
 			address := e.Server.Addr
@@ -251,7 +251,7 @@ func main() {
 				return err
 			}
 			e.Listener = listener
-			fmt.Fprintf(os.Stdout, "Olea data directory: %s\n", e.App.DataDir())
+			fmt.Fprintf(os.Stdout, "Olise data directory: %s\n", e.App.DataDir())
 			printStartupAddresses(os.Stdout, address, listener.Addr())
 			return e.Next()
 		},
@@ -265,11 +265,11 @@ func main() {
 func printStartupAddresses(out io.Writer, bindAddress string, listenerAddress net.Addr) {
 	tcpAddress, ok := listenerAddress.(*net.TCPAddr)
 	if !ok {
-		fmt.Fprintf(out, "Olea is listening at %s\n", listenerAddress)
+		fmt.Fprintf(out, "Olise is listening at %s\n", listenerAddress)
 		return
 	}
 	port := strconv.Itoa(tcpAddress.Port)
-	fmt.Fprintf(out, "Olea is ready. Open http://localhost:%s on this computer.\n", port)
+	fmt.Fprintf(out, "Olise is ready. Open http://localhost:%s on this computer.\n", port)
 
 	host, _, err := net.SplitHostPort(bindAddress)
 	if err != nil {
@@ -317,7 +317,7 @@ func printStartupAddresses(out io.Writer, bindAddress string, listenerAddress ne
 	for _, address := range addresses {
 		fmt.Fprintf(out, "  http://%s\n", net.JoinHostPort(address, port))
 	}
-	fmt.Fprintln(out, "If another device cannot connect, allow Olea through the host firewall on your private network.")
+	fmt.Fprintln(out, "If another device cannot connect, allow Olise through the host firewall on your private network.")
 }
 
 func uniqueStrings(values []string) []string {

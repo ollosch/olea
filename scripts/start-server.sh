@@ -3,7 +3,7 @@ set -eu
 
 if [ "$#" -ne 1 ]; then
   printf 'Usage: %s DATA_DIR\n' "$0" >&2
-  printf 'Example: %s /tmp/olea-fresh-data\n' "$0" >&2
+  printf 'Example: %s /tmp/olise-fresh-data\n' "$0" >&2
   exit 2
 fi
 

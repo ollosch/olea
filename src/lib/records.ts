@@ -23,7 +23,7 @@ export async function guardedUpdate<T extends VersionedRecord>(collection: strin
     expected.inventory = (record as unknown as { inventory: string }).inventory ?? ''
     expected.stash = (record as unknown as { stash: string }).stash ?? ''
   }
-  await pb.send(`/api/olea/records/${encodeURIComponent(collection)}/${encodeURIComponent(record.id)}/update`, {
+  await pb.send(`/api/olise/records/${encodeURIComponent(collection)}/${encodeURIComponent(record.id)}/update`, {
     method: 'POST',
     body: { expected, fields },
   })

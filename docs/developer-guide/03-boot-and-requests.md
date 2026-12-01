@@ -6,12 +6,12 @@ Trace server startup, a normal PocketBase collection call, a custom transaction,
 
 ## The short version
 
-`server/main.go` creates an embedded PocketBase app, registers a balance-protection request hook, migration support, CLI commands and custom routes, configures embedded frontend serving and starts the app. A browser can call normal `/api/collections/...` endpoints through the PocketBase SDK; custom `/api/olea/...` endpoints bind JSON and call Go packages. The current deployment is trusted-LAN and does not add game authorization to these operations.
+`server/main.go` creates an embedded PocketBase app, registers a balance-protection request hook, migration support, CLI commands and custom routes, configures embedded frontend serving and starts the app. A browser can call normal `/api/collections/...` endpoints through the PocketBase SDK; custom `/api/olise/...` endpoints bind JSON and call Go packages. The current deployment is trusted-LAN and does not add game authorization to these operations.
 
 ## Startup
 
-1. `main` finds `os.UserConfigDir()` and uses its `Olea` child as the default data directory. With no arguments, it appends `serve --http=0.0.0.0:8090`; explicit flags/commands are handled by PocketBase/Cobra.
-2. `pocketbase.NewWithConfig` constructs the app. `_ "olea/migrations"` causes migration registration during package initialization. `migratecmd.MustRegister` adds migration commands.
+1. `main` finds `os.UserConfigDir()` and uses its `Olise` child as the default data directory. With no arguments, it appends `serve --http=0.0.0.0:8090`; explicit flags/commands are handled by PocketBase/Cobra.
+2. `pocketbase.NewWithConfig` constructs the app. `_ "olise/migrations"` causes migration registration during package initialization. `migratecmd.MustRegister` adds migration commands.
 3. Hooks and Cobra commands are registered before `app.Start()`. Imports explicitly call `RunAppMigrations()` before operating; normal serving applies registered migrations at startup as described in the project README.
 4. `//go:embed all:ui` embeds the `server/ui` tree at compile time. `vite.config.ts` builds the frontend into `server/ui/dist`. The `OnServe` callback requires `ui/dist/index.html`, serves embedded files, and routes `/` to `/games`; SPA fallback is enabled by `apis.Static(public, true)`.
 5. A separate `OnServe` hook binds the listener, prints the data directory and detected addresses, and calls `e.Next()`. Explicit HTTP address/port can override the default.
@@ -35,7 +35,7 @@ There is a request hook specifically for `inventories` and `stashes`: `protectBa
 `src/lib/records.ts` supplies `guardedUpdate(collection, snapshot, fields)`:
 
 1. It checks frontend field allowlists and constructs `expected` from the saved snapshot. For inventory items it also includes inventory and stash, to detect movement.
-2. It sends `POST /api/olea/records/{collection}/{id}/update` with `{ expected, fields }`.
+2. It sends `POST /api/olise/records/{collection}/{id}/update` with `{ expected, fields }`.
 3. The handler in `server/main.go` binds JSON and calls `recordupdate.Update(re.App, ...)`. It returns 409 for `ErrConflict`, 400 for other errors, and 204 for success.
 4. `server/recordupdate/update.go` independently validates collection/field allowlists and required expected fields. Inside a transaction it loads the record, compares all supplied expected fields, checks currency constraints if relevant, then saves.
 5. The caller handles a conflict by refreshing authoritative values and notifying the user. The UI must decide how drafts survive a refresh.
@@ -44,7 +44,7 @@ This is compare-and-update, not a universal version check. `VersionedRecord` inc
 
 ## Custom request: transfer
 
-The inventory UI posts an item ID, quantity and destination to `/api/olea/transfers/item`. The handler binds `transfers.ItemRequest`, calls `transfers.Item`, returns 204 on success and a bad-request response on error. In one transaction `Item` loads the item and both stores, verifies same-game ownership and quantity/containment constraints, then moves or splits the item. For a container, `moveContents` recursively updates descendants. Currency uses a separate atomic transfer endpoint. See the complete flow in [05](05-journeys-and-recipes.md).
+The inventory UI posts an item ID, quantity and destination to `/api/olise/transfers/item`. The handler binds `transfers.ItemRequest`, calls `transfers.Item`, returns 204 on success and a bad-request response on error. In one transaction `Item` loads the item and both stores, verifies same-game ownership and quantity/containment constraints, then moves or splits the item. For a container, `moveContents` recursively updates descendants. Currency uses a separate atomic transfer endpoint. See the complete flow in [05](05-journeys-and-recipes.md).
 
 These are domain consistency checks, not caller authorization. The current route handlers do not verify a user or game membership. If online access is added, a custom route must check the caller and every affected source/destination even if collection API rules are also tightened.
 
@@ -56,7 +56,7 @@ This is not a full offline-first app: there are no queued writes or local databa
 
 ## Status and errors
 
-The custom endpoints use JSON or 204 on success. Examples: update and transfers return 204, invalid input returns 400, and a stale guarded update returns 409. This is the current Olea implementation, not a promise that every PocketBase endpoint uses identical statuses. Errors can be translated by the frontend (`isConflict`, `transferError`). Never rely solely on a screen message as proof of which server check ran.
+The custom endpoints use JSON or 204 on success. Examples: update and transfers return 204, invalid input returns 400, and a stale guarded update returns 409. This is the current Olise implementation, not a promise that every PocketBase endpoint uses identical statuses. Errors can be translated by the frontend (`isConflict`, `transferError`). Never rely solely on a screen message as proof of which server check ran.
 
 ## Checkpoint
 

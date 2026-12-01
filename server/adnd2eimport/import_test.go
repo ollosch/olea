@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/pocketbase/pocketbase"
-	"olea/catalogimport"
-	_ "olea/migrations"
+	"olise/catalogimport"
+	_ "olise/migrations"
 )
 
 func TestSpellPagesAndReimport(t *testing.T) {

@@ -2,7 +2,7 @@
 
 ## Learning goals
 
-Read the Go in Olea without translating every line mentally into Java or C++; understand packages, types, pointers, errors, interfaces, JSON and transactions. You already know control flow and data structures, so the emphasis is on Go's different conventions.
+Read the Go in Olise without translating every line mentally into Java or C++; understand packages, types, pointers, errors, interfaces, JSON and transactions. You already know control flow and data structures, so the emphasis is on Go's different conventions.
 
 ## The short version
 
@@ -10,13 +10,13 @@ Go is compiled, statically typed and garbage-collected. It has structs and metho
 
 ## Packages, modules and commands
 
-`server/go.mod` says `module olea` and declares Go and dependency versions. Each directory is generally one package; all non-test `.go` files in a directory with the same package name compile together. A directory can have additional `_test.go` files. `package main` plus `func main()` creates an executable; `server/main.go` is the entry point.
+`server/go.mod` says `module olise` and declares Go and dependency versions. Each directory is generally one package; all non-test `.go` files in a directory with the same package name compile together. A directory can have additional `_test.go` files. `package main` plus `func main()` creates an executable; `server/main.go` is the entry point.
 
 ```go
 import (
     "fmt"                 // standard library
-    "olea/catalogimport"   // package in this module
-    _ "olea/migrations"    // import for initialization side effects
+    "olise/catalogimport"   // package in this module
+    _ "olise/migrations"    // import for initialization side effects
 )
 ```
 
@@ -26,7 +26,7 @@ The blank import means “initialize this package but do not bind its name.” T
 
 ```go
 var count int          // 0, the zero value
-name := "Olea"         // declaration and inferred type inside a function
+name := "Olise"         // declaration and inferred type inside a function
 count = 3              // assignment
 for i, item := range items { /* index and value */ }
 if count > 0 { /* no parentheses required */ }
@@ -113,7 +113,7 @@ The closure captures `summary`; the transaction callback receives `tx` and retur
 
 ## Concurrency and tests
 
-`go f()` starts a goroutine; channels can communicate and synchronize. A Go HTTP server can handle overlapping requests, so shared mutable state needs synchronization. Most Olea domain code relies on database transactions rather than launching its own goroutines. `currency.SetDenominationsForTest` modifies a package-level map and explicitly warns it must be installed before concurrent requests. Do not copy that testing helper into a runtime configuration mechanism without synchronization.
+`go f()` starts a goroutine; channels can communicate and synchronize. A Go HTTP server can handle overlapping requests, so shared mutable state needs synchronization. Most Olise domain code relies on database transactions rather than launching its own goroutines. `currency.SetDenominationsForTest` modifies a package-level map and explicitly warns it must be installed before concurrent requests. Do not copy that testing helper into a runtime configuration mechanism without synchronization.
 
 Go tests live in `_test.go`; functions named `TestXxx(t *testing.T)` are run by `go test`. Run one package with `go -C server test ./transfers`, or select a test with `go -C server test ./transfers -run TestName -v`. Read the test name and setup before assuming what it proves. `go test ./...` does not run the frontend helper checks; those use Bun.
 

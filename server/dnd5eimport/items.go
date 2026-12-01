@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"olea/catalogimport"
+	"olise/catalogimport"
 )
 
 type itemRecord map[string]any

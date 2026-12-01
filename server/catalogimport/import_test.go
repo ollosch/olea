@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/pocketbase/pocketbase"
-	_ "olea/migrations"
+	_ "olise/migrations"
 )
 
 func TestParseSyntheticRecords(t *testing.T) {
