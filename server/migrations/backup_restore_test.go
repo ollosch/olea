@@ -40,6 +40,28 @@ func TestStoppedDataDirectoryCopyRestoresGameAndCatalogEdits(t *testing.T) {
 		"alternate_description": "A user-written alternate description.",
 		"notes":                 "A private GM note.",
 	})
+	profile := saveBackupFixtureRecord(t, app, "profiles", map[string]any{
+		"name": "Backup fixture profile",
+	})
+	character := saveBackupFixtureRecord(t, app, "characters", map[string]any{
+		"name":  "Backup fixture character",
+		"game":  game.Id,
+		"owner": profile.Id,
+	})
+	store := saveBackupFixtureRecord(t, app, "stores", map[string]any{
+		"game":     game.Id,
+		"kind":     "loot",
+		"name":     "Backup fixture loot",
+		"location": "Under the bridge",
+		"notes":    "A restored store note.",
+		"balances": map[string]any{"gp": 12},
+		"visible":  true,
+	})
+	membership := saveBackupFixtureRecord(t, app, "game_memberships", map[string]any{
+		"game":               game.Id,
+		"profile":            profile.Id,
+		"selected_character": character.Id,
+	})
 	if err := app.ResetBootstrapState(); err != nil {
 		t.Fatal(err)
 	}
@@ -70,6 +92,25 @@ func TestStoppedDataDirectoryCopyRestoresGameAndCatalogEdits(t *testing.T) {
 		restoredCatalog.GetString("notes") != "A private GM note." ||
 		restoredCatalog.Get("original_json") == nil {
 		t.Fatalf("catalog source or user edits were not restored: %#v", restoredCatalog.PublicExport())
+	}
+	restoredStore, err := restored.FindRecordById("stores", store.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restoredStore.GetString("kind") != "loot" ||
+		restoredStore.GetString("name") != "Backup fixture loot" ||
+		restoredStore.GetString("location") != "Under the bridge" ||
+		restoredStore.GetString("notes") != "A restored store note." ||
+		!restoredStore.GetBool("visible") ||
+		restoredStore.Get("balances") == nil {
+		t.Fatalf("store fields were not restored: %#v", restoredStore.PublicExport())
+	}
+	restoredMembership, err := restored.FindRecordById("game_memberships", membership.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if restoredMembership.GetString("selected_character") != character.Id {
+		t.Fatalf("membership selection was not restored: %#v", restoredMembership.PublicExport())
 	}
 }
 

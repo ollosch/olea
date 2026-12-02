@@ -4,7 +4,7 @@ A local-network TTRPG companion for preparing games and managing the details at 
 
 ## Current scope
 
-Olise manages the catalog (items, spells and creatures), character inventories, spellbooks, encounters and live combat/Turn Tracker. Notes stay in Obsidian: there is no vault import, note storage, map layer or random-table feature. Future Obsidian integration is one-way, linking into Olise encounters and the Turn Tracker.
+Olise manages the catalog (items, spells and creatures), Game membership and selected Characters, their belongings through unified item and Currency Stores (Inventories, Stashes and Loot), spellbooks, encounters and live combat/Turn Tracker. Notes stay in Obsidian: there is no vault import, note storage, map layer or random-table feature. Future Obsidian integration is one-way, linking into Olise encounters and the Turn Tracker.
 
 ## Architecture
 
@@ -12,7 +12,53 @@ Olise manages the catalog (items, spells and creatures), character inventories, 
 - PocketBase embedded in a Go application for SQLite storage, the API and realtime subscriptions.
 - The production frontend is embedded in the Go executable. Players connect through a browser on the same network; no internet access is required at runtime.
 
-This is a trusted-LAN application. Profiles are lightweight local labels for character ownership and GM assignment, not login accounts. The current app does not implement authentication or game-level access controls; profile and UI restrictions do not secure data from other devices on the network.
+This is a trusted-LAN application. Profiles are lightweight local labels for Game membership, Character ownership and GM assignment, not login accounts. Game membership, selected-Character views, hidden Loot and role restrictions are application behaviour, not confidentiality: the app implements no authentication or game-level authorization, and other devices on the network can still query local records through the API.
+
+## Players, characters and stores
+
+Players join a Game through a membership. A Player is a local Profile, not a login account, and may own multiple Characters in a Game. Selection is optional and limited to the Player's own Characters in that Game; the GM assigns and reassigns Characters. A Character belongs to exactly one Game and uses that Game's System, and every Character automatically receives exactly one Inventory. The GM's `dead` flag records Character death without deleting the Character or moving its belongings.
+
+All belongings live in one game-scoped `stores` collection:
+
+- **Inventory**: exactly one per Character, created automatically, with optional carrying capacity. Creatures have no Inventory.
+- **Stash**: personal to a Character or party-wide (no Character); a Game may have several of each, with optional location text.
+- **Loot**: GM-prepared for any purpose, with an optional location reminder, hidden by default, and revealed to all Players in the Game.
+
+A Player sees only the Selected character's Inventory, personal Stashes and Spellbooks, plus party Stashes and revealed Loot even when no Character is selected. The GM sees every Store, Character and Spellbook in the Game. Visibility is application behaviour, not a security boundary.
+
+### Transfers
+
+Items and Currency move between Stores in the same Game. A Player can move in either direction between the Selected character's Inventory and an accessible personal or party Stash or revealed Loot; Player transfers between two non-Inventory Stores are not offered. The GM can transfer between any two Stores in the Game. Transfers require positive quantities and same-Game destinations, validate container destinations and prevent container cycles, move nested contents with a container, split stacks without duplication or loss, and update both Stores atomically. Currency is tracked per Store: balances are nonnegative safe whole numbers, supported-denomination checks apply, unsupported denominations are retained, and guarded updates use conflict detection.
+
+### Loot reveal and realtime
+
+Revealing Loot saves its `stores` record with `kind` `loot` and `visible` true. PocketBase's normal record realtime broadcast is the event mechanism; no separate websocket protocol is used. Clients subscribe to `stores/*` (or `stores/<lootId>`) and receive an `update` action. A client shows the popup only when the update belongs to its current Game, has kind `loot`, has `visible` true, and the client previously saw that Loot as hidden, so a reconnect or initial snapshot does not pop up old Loot. The exact popup presentation, reconnect/deduplication behaviour, and the split-screen Inventory/Store equipment workflow are deferred to the future interface; the current frontend is a placeholder.
+
+### Character death and deletion
+
+The GM marks a Character dead through the participation route; this does not delete it, move belongings or reveal Loot, and the Character can still be selected. Characters must be deleted through the character-deletion routes, not directly. Preview reports the items, quantities and Currency in the Character's Inventory and personal Stashes. If belongings exist, deletion requires moving all of them to existing Loot or newly created hidden Loot in the same Game, or explicitly discarding them. Nested contents move together, the Character's Inventory and personal Stashes are removed, and party Stashes remain. A failed preservation or deletion leaves the Character and belongings intact.
+
+### Routes and schema
+
+The baseline migration defines the current schema directly, and the database contains only disposable test data. Update the baseline instead of adding compatibility migrations, backfills or data-preservation code for old test databases. All collections are publicly readable and writable through PocketBase's API, and the custom routes below are unauthenticated; on the trusted LAN they are interaction rules, not access controls.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/olise/participation/join` | Join a Game with a Profile |
+| POST | `/api/olise/participation/select` | Select or clear the Player's Character |
+| POST | `/api/olise/participation/assign` | GM assigns a Character to a Player |
+| POST | `/api/olise/participation/mark-dead` | GM marks a Character dead |
+| POST | `/api/olise/playerview/view` | Role-filtered view of Characters, Stores and Spellbooks |
+| POST | `/api/olise/playerview/choices` | Available transfer pairs for the role |
+| POST | `/api/olise/playerview/transfers/item` | Role-checked item transfer |
+| POST | `/api/olise/playerview/transfers/coins` | Role-checked Currency transfer |
+| POST | `/api/olise/playerview/loot` | GM creates hidden Loot |
+| POST | `/api/olise/playerview/loot/reveal` | GM reveals Loot and triggers a realtime update |
+| POST | `/api/olise/character-deletion/preview` | Report a Character's belongings |
+| POST | `/api/olise/character-deletion/delete` | Preserve or discard belongings, then delete |
+| POST | `/api/olise/transfers/item` | Atomic item transfer |
+| POST | `/api/olise/transfers/coins` | Atomic Currency transfer |
+| POST | `/api/olise/records/{collection}/{id}/update` | Guarded compare-and-update |
 
 ## Develop
 
@@ -41,7 +87,7 @@ To run the services separately, use `go -C server run . serve --http=127.0.0.1:8
 
 ## Tests
 
-Run the backend tests with `go -C server test ./...`. The reusable TypeScript domain helpers have checks in `src/lib/*.test.ts`, which can be run with Bun. The previous browser suite was removed with the frontend; new interface tests will follow the new design.
+Run the backend tests with `go -C server test ./...`. They cover fresh-schema and backup/restore checks plus participation, player views, Stores, transfers and character deletion against temporary databases. The reusable TypeScript domain helpers have checks in `src/lib/*.test.ts`, which can be run with Bun. The previous browser suite was removed with the frontend; new interface tests, including the split-screen transfer workflow and Loot popup, will follow the new design.
 
 ## Build and run
 
@@ -128,9 +174,9 @@ AD&D 2e is available as a system after migration. Import the supplied local spel
 
 For D&D 5e carrying weight, coins use the standard 50 coins per pound; each denomination is stored and displayed as a separate nonnegative whole-number balance. This is a fixed 5e convention in Olise, not a configurable variant rule.
 
-Currency balances are stored as a denomination-keyed JSON object in `balances` on each inventory or stash. Unsupported balances are retained and cannot be silently removed or changed. Guarded balance edits and transfers check the game's registered denomination set; the server's `server/currency` registry must be updated alongside the frontend capability definition for each built-in system.
+Currency balances are stored as a denomination-keyed JSON object in `balances` on each Store. Unsupported balances are retained and cannot be silently removed or changed. Guarded balance edits and transfers check the game's registered denomination set; the server's `server/currency` registry must be updated alongside the frontend capability definition for each built-in system.
 
-AD&D 2e and unknown systems currently have no verified denomination or coin-weight rules configured. Unsupported nonzero balances remain visible, and their coin weight and carried total are unknown. Item weights and capacity can still be entered in manual units. Party totals include character inventories and the party stash only.
+AD&D 2e and unknown systems currently have no verified denomination or coin-weight rules configured. Unsupported nonzero balances remain visible, and their coin weight and carried total are unknown. Item weights and capacity can still be entered in manual units.
 
 ## Encounters and player display
 

@@ -43,8 +43,19 @@ func init() {
 		characters.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 160})
 		characters.Fields.Add(&core.RelationField{Name: "game", Required: true, MaxSelect: 1, CollectionId: games.Id, CascadeDelete: true})
 		characters.Fields.Add(&core.RelationField{Name: "owner", MaxSelect: 1, CollectionId: profiles.Id})
+		characters.Fields.Add(&core.BoolField{Name: "dead"})
 		setPublicRules(characters)
 		if err := app.Save(characters); err != nil {
+			return err
+		}
+
+		memberships := core.NewBaseCollection("game_memberships")
+		memberships.Fields.Add(&core.RelationField{Name: "game", Required: true, MaxSelect: 1, CollectionId: games.Id, CascadeDelete: true})
+		memberships.Fields.Add(&core.RelationField{Name: "profile", Required: true, MaxSelect: 1, CollectionId: profiles.Id, CascadeDelete: true})
+		memberships.Fields.Add(&core.RelationField{Name: "selected_character", MaxSelect: 1, CollectionId: characters.Id})
+		memberships.AddIndex("idx_game_memberships_player", true, "game,profile", "")
+		setPublicRules(memberships)
+		if err := app.Save(memberships); err != nil {
 			return err
 		}
 
@@ -77,35 +88,25 @@ func init() {
 			return err
 		}
 
-		stashes := core.NewBaseCollection("stashes")
-		stashes.Fields.Add(&core.RelationField{Name: "game", Required: true, MaxSelect: 1, CollectionId: games.Id, CascadeDelete: true})
-		stashes.Fields.Add(&core.SelectField{Name: "kind", Required: true, MaxSelect: 1, Values: []string{"party", "personal", "location"}})
-		stashes.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 160})
-		stashes.Fields.Add(&core.TextField{Name: "location", Max: 500})
-		stashes.Fields.Add(&core.TextField{Name: "notes", Max: 100000})
-		stashes.Fields.Add(&core.RelationField{Name: "character", MaxSelect: 1, CollectionId: characters.Id, CascadeDelete: true})
-		stashes.Fields.Add(&core.JSONField{Name: "balances"})
-		stashes.AddIndex("idx_stashes_party", true, "game", "kind = 'party'")
-		setPublicRules(stashes)
-		if err := app.Save(stashes); err != nil {
-			return err
-		}
-
-		inventories := core.NewBaseCollection("inventories")
-		inventories.Fields.Add(&core.RelationField{Name: "game", Required: true, MaxSelect: 1, CollectionId: games.Id, CascadeDelete: true})
-		inventories.Fields.Add(&core.RelationField{Name: "character", MaxSelect: 1, CollectionId: characters.Id, CascadeDelete: true})
-		inventories.Fields.Add(&core.NumberField{Name: "capacity", Min: pointer(0.0)})
-		inventories.Fields.Add(&core.BoolField{Name: "capacity_known"})
-		inventories.Fields.Add(&core.JSONField{Name: "balances"})
-		inventories.AddIndex("idx_inventories_character", true, "character", "character != ''")
-		setPublicRules(inventories)
-		if err := app.Save(inventories); err != nil {
+		stores := core.NewBaseCollection("stores")
+		stores.Fields.Add(&core.RelationField{Name: "game", Required: true, MaxSelect: 1, CollectionId: games.Id, CascadeDelete: true})
+		stores.Fields.Add(&core.SelectField{Name: "kind", Required: true, MaxSelect: 1, Values: []string{"inventory", "stash", "loot"}})
+		stores.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 160})
+		stores.Fields.Add(&core.TextField{Name: "location", Max: 500})
+		stores.Fields.Add(&core.TextField{Name: "notes", Max: 100000})
+		stores.Fields.Add(&core.RelationField{Name: "character", MaxSelect: 1, CollectionId: characters.Id, CascadeDelete: true})
+		stores.Fields.Add(&core.NumberField{Name: "capacity", Min: pointer(0.0)})
+		stores.Fields.Add(&core.BoolField{Name: "capacity_known"})
+		stores.Fields.Add(&core.JSONField{Name: "balances"})
+		stores.Fields.Add(&core.BoolField{Name: "visible"})
+		stores.AddIndex("idx_stores_inventory_character", true, "character", "kind = 'inventory'")
+		setPublicRules(stores)
+		if err := app.Save(stores); err != nil {
 			return err
 		}
 
 		items := core.NewBaseCollection("inventory_items")
-		items.Fields.Add(&core.RelationField{Name: "inventory", MaxSelect: 1, CollectionId: inventories.Id, CascadeDelete: true})
-		items.Fields.Add(&core.RelationField{Name: "stash", MaxSelect: 1, CollectionId: stashes.Id, CascadeDelete: true})
+		items.Fields.Add(&core.RelationField{Name: "store", Required: true, MaxSelect: 1, CollectionId: stores.Id, CascadeDelete: true})
 		items.Fields.Add(&core.RelationField{Name: "catalog_item", MaxSelect: 1, CollectionId: catalog.Id})
 		items.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 240})
 		items.Fields.Add(&core.NumberField{Name: "quantity", Required: true, OnlyInt: true, Min: types.Pointer[float64](1)})
@@ -113,8 +114,7 @@ func init() {
 		items.Fields.Add(&core.BoolField{Name: "weight_known"})
 		items.Fields.Add(&core.TextField{Name: "notes", Max: 100000})
 		items.Fields.Add(&core.BoolField{Name: "is_container"})
-		items.AddIndex("idx_inventory_items_inventory", false, "inventory", "")
-		items.AddIndex("idx_inventory_items_stash", false, "stash", "")
+		items.AddIndex("idx_inventory_items_store", false, "store", "")
 		setPublicRules(items)
 		if err := app.Save(items); err != nil {
 			return err
@@ -225,8 +225,8 @@ func init() {
 	}, func(app core.App) error {
 		for _, name := range []string{
 			"combatants", "combats", "encounter_creatures", "encounters",
-			"spellbook_spells", "spellbooks", "inventory_items", "inventories",
-			"stashes", "catalog", "characters", "games", "profiles", "systems",
+			"spellbook_spells", "spellbooks", "inventory_items", "stores",
+			"catalog", "game_memberships", "characters", "games", "profiles", "systems",
 		} {
 			collection, err := app.FindCollectionByNameOrId(name)
 			if err != nil {

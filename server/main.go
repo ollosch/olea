@@ -25,9 +25,13 @@ import (
 
 	"olise/adnd2eimport"
 	"olise/catalogimport"
+	"olise/characterdeletion"
 	"olise/dnd5eimport"
 	_ "olise/migrations"
+	"olise/participation"
+	"olise/playerview"
 	"olise/recordupdate"
+	"olise/stores"
 	"olise/transfers"
 )
 
@@ -48,6 +52,9 @@ func main() {
 	}
 
 	app := pocketbase.NewWithConfig(pocketbase.Config{DefaultDataDir: defaultDataDir})
+	participation.RegisterHooks(app)
+	stores.RegisterHooks(app)
+	characterdeletion.RegisterHooks(app)
 	// Balance writes must use the guarded route or atomic transfer route.
 	protectBalances := func(e *core.RecordRequestEvent) error {
 		info, err := e.RequestInfo()
@@ -59,8 +66,8 @@ func main() {
 		}
 		return e.Next()
 	}
-	app.OnRecordCreateRequest("inventories", "stashes").BindFunc(protectBalances)
-	app.OnRecordUpdateRequest("inventories", "stashes").BindFunc(protectBalances)
+	app.OnRecordCreateRequest("stores").BindFunc(protectBalances)
+	app.OnRecordUpdateRequest("stores").BindFunc(protectBalances)
 	migratecmd.MustRegister(app, app.RootCmd, migratecmd.Config{})
 	app.RootCmd.AddCommand(&cobra.Command{
 		Use:   "adnd2e-import <spells|bestiary> <index-or-directory> [pages-file]",
@@ -186,6 +193,9 @@ func main() {
 		},
 	})
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
+		participation.RegisterRoutes(e)
+		playerview.RegisterRoutes(e)
+		characterdeletion.RegisterRoutes(e)
 		e.Router.POST("/api/olise/transfers/item", func(re *core.RequestEvent) error {
 			var request transfers.ItemRequest
 			if err := re.BindBody(&request); err != nil {

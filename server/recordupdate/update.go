@@ -15,18 +15,16 @@ var ErrConflict = errors.New("record changed elsewhere; refreshed values are ava
 var allowedFields = map[string]map[string]bool{
 	"combatants":      {"initiative": true, "initiative_known": true, "initiative_modifier": true, "initiative_modifier_override": true, "current_hp": true, "max_hp": true, "hp_known": true, "conditions": true, "notes": true, "dexterity_modifier": true, "dexterity_known": true},
 	"combats":         {"active": true, "round": true, "turn": true, "active_participant": true, "tie_order": true, "visible": true, "show_initiative": true, "show_enemy_names": true, "show_hp": true, "show_conditions": true},
-	"inventories":     {"balances": true, "capacity": true, "capacity_known": true},
+	"stores":          {"balances": true, "capacity": true, "capacity_known": true, "name": true, "location": true, "notes": true},
 	"inventory_items": {"quantity": true, "notes": true, "weight": true, "weight_known": true, "is_container": true, "container": true},
-	"stashes":         {"balances": true, "name": true, "location": true, "notes": true},
 	"games":           {"encounter_visible": true, "encounter_show_initiative": true, "encounter_show_enemy_names": true, "encounter_show_hp": true, "encounter_show_conditions": true},
 }
 
 var comparableFields = map[string]map[string]bool{
 	"combatants":      allowedFields["combatants"],
 	"combats":         allowedFields["combats"],
-	"inventories":     {"balances": true, "capacity": true, "capacity_known": true},
-	"inventory_items": {"quantity": true, "notes": true, "weight": true, "weight_known": true, "is_container": true, "container": true, "inventory": true, "stash": true},
-	"stashes":         {"balances": true, "name": true, "location": true, "notes": true},
+	"stores":          allowedFields["stores"],
+	"inventory_items": {"quantity": true, "notes": true, "weight": true, "weight_known": true, "is_container": true, "container": true, "store": true},
 	"games":           allowedFields["games"],
 }
 

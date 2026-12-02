@@ -82,18 +82,29 @@ func TestCurrencyGuardRejectsStaleAndUnsupportedChanges(t *testing.T) {
 	}
 	system := save("systems", map[string]any{"key": "invented", "name": "Invented"})
 	game := save("games", map[string]any{"name": "Test", "system": system.Id})
-	stash := save("stashes", map[string]any{"game": game.Id, "kind": "party", "name": "Test", "balances": map[string]int{"shell": 5, "old": 9}})
+	stash := save("stores", map[string]any{"game": game.Id, "kind": "stash", "name": "Test", "balances": map[string]int{"shell": 5, "old": 9}})
 	expected := map[string]any{"balances": map[string]any{"shell": 5, "old": 9}}
-	if err := Update(app, "stashes", stash.Id, expected, map[string]any{"balances": map[string]any{"shell": 3, "old": 9}}); err != nil {
+	if err := Update(app, "stores", stash.Id, expected, map[string]any{"balances": map[string]any{"shell": 3, "old": 9}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := Update(app, "stashes", stash.Id, expected, map[string]any{"balances": map[string]any{"shell": 4, "old": 9}}); !errors.Is(err, ErrConflict) {
+	if err := Update(app, "stores", stash.Id, expected, map[string]any{"balances": map[string]any{"shell": 4, "old": 9}}); !errors.Is(err, ErrConflict) {
 		t.Fatalf("expected conflict: %v", err)
 	}
 	current := map[string]any{"balances": map[string]any{"shell": 3, "old": 9}}
 	for _, value := range []any{map[string]any{"shell": 3}, map[string]any{"shell": 3, "old": 0}, map[string]any{"shell": -1, "old": 9}, map[string]any{"shell": 3.5, "old": 9}} {
-		if err := Update(app, "stashes", stash.Id, current, map[string]any{"balances": value}); err == nil {
+		if err := Update(app, "stores", stash.Id, current, map[string]any{"balances": value}); err == nil {
 			t.Fatalf("invalid balance accepted: %v", value)
 		}
+	}
+	character := save("characters", map[string]any{"name": "Test", "game": game.Id})
+	inventory := save("stores", map[string]any{"game": game.Id, "kind": "inventory", "name": "Inventory", "character": character.Id, "capacity": 10, "capacity_known": true})
+	if err := Update(app, "stores", inventory.Id, map[string]any{"capacity": 10, "capacity_known": true}, map[string]any{"capacity": 12}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Update(app, "stores", inventory.Id, map[string]any{"capacity": 10}, map[string]any{"capacity": 11}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected stale capacity conflict: %v", err)
+	}
+	if err := Update(app, "stores", inventory.Id, map[string]any{"capacity": 12}, map[string]any{"kind": "loot"}); err == nil {
+		t.Fatal("guarded update changed store ownership")
 	}
 }

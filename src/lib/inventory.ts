@@ -1,6 +1,11 @@
-export type InventoryTreeItem = { id: string; name: string; container: string }
+export type StoredItem = { id: string; name: string; container: string; store: string }
 
-export type InventoryRow<T extends InventoryTreeItem> = {
+export function itemsInStore<T extends StoredItem>(items: readonly T[], storeId: string): T[] {
+  if (!storeId) return []
+  return items.filter((item) => item.store === storeId)
+}
+
+export type StoredItemRow<T extends StoredItem> = {
   item: T
   depth: number
   /** Container names from the outermost container to the immediate parent. */
@@ -9,25 +14,25 @@ export type InventoryRow<T extends InventoryTreeItem> = {
   expanded: boolean
 }
 
-export type InventoryRows<T extends InventoryTreeItem> = {
-  rows: InventoryRow<T>[]
+export type StoredItemRows<T extends StoredItem> = {
+  rows: StoredItemRow<T>[]
   matched: number
   total: number
 }
 
-type Options<T extends InventoryTreeItem> = {
+type Options<T extends StoredItem> = {
   collapsed?: ReadonlySet<string>
   query?: string
   text?: (item: T, location: readonly string[]) => string
 }
 
-const byName = (a: InventoryTreeItem, b: InventoryTreeItem) => a.name.localeCompare(b.name)
+const byName = (a: StoredItem, b: StoredItem) => a.name.localeCompare(b.name)
 
 /**
- * Flatten inventory items into hierarchy rows. Missing or self-referential parents
+ * Flatten stored items into hierarchy rows. Missing or self-referential parents
  * become roots, and cycles are shown once as roots instead of being hidden or looping.
  */
-export function inventoryRows<T extends InventoryTreeItem>(items: readonly T[], options: Options<T> = {}): InventoryRows<T> {
+export function storedItemRows<T extends StoredItem>(items: readonly T[], options: Options<T> = {}): StoredItemRows<T> {
   const byId = new Map(items.map((item) => [item.id, item]))
   const children = new Map<string, T[]>()
   const roots: T[] = []
@@ -87,7 +92,7 @@ export function inventoryRows<T extends InventoryTreeItem>(items: readonly T[], 
   }
   for (const root of roots) markReachable(root)
 
-  const rows: InventoryRow<T>[] = []
+  const rows: StoredItemRow<T>[] = []
   const visited = new Set<string>()
   const walk = (item: T, depth: number, location: string[]) => {
     if (visited.has(item.id) || !visible.has(item.id)) return

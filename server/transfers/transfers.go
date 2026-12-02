@@ -13,8 +13,7 @@ import (
 var ErrInvalid = errors.New("invalid transfer")
 
 type Endpoint struct {
-	Inventory string `json:"inventory"`
-	Stash     string `json:"stash"`
+	Store string `json:"store"`
 }
 
 type ItemRequest struct {
@@ -82,8 +81,7 @@ func Item(app core.App, request ItemRequest) error {
 			return fmt.Errorf("%w: containers cannot be split", ErrInvalid)
 		}
 		if request.Quantity == item.GetInt("quantity") {
-			item.Set("inventory", destinationEndpoint(request.Destination, "inventory"))
-			item.Set("stash", destinationEndpoint(request.Destination, "stash"))
+			item.Set("store", request.Destination.Store)
 			item.Set("container", request.ContainerID)
 			if err := tx.Save(item); err != nil {
 				return err
@@ -98,8 +96,7 @@ func Item(app core.App, request ItemRequest) error {
 			return err
 		}
 		copy := core.NewRecord(item.Collection())
-		copy.Set("inventory", destinationEndpoint(request.Destination, "inventory"))
-		copy.Set("stash", destinationEndpoint(request.Destination, "stash"))
+		copy.Set("store", request.Destination.Store)
 		copy.Set("catalog_item", item.GetString("catalog_item"))
 		copy.Set("name", item.GetString("name"))
 		copy.Set("quantity", request.Quantity)
@@ -167,8 +164,7 @@ func moveContents(app core.App, containerID string, destination Endpoint) error 
 		return err
 	}
 	for _, child := range items {
-		child.Set("inventory", destinationEndpoint(destination, "inventory"))
-		child.Set("stash", destinationEndpoint(destination, "stash"))
+		child.Set("store", destination.Store)
 		if err := app.Save(child); err != nil {
 			return err
 		}
@@ -182,21 +178,16 @@ func moveContents(app core.App, containerID string, destination Endpoint) error 
 }
 
 func resolveStore(app core.App, endpoint Endpoint) (*resolvedStore, error) {
-	if (endpoint.Inventory == "") == (endpoint.Stash == "") {
-		return nil, fmt.Errorf("%w: specify exactly one inventory or stash", ErrInvalid)
+	if endpoint.Store == "" {
+		return nil, fmt.Errorf("%w: specify a store", ErrInvalid)
 	}
-	collection := "inventories"
-	id := endpoint.Inventory
-	if endpoint.Stash != "" {
-		collection, id = "stashes", endpoint.Stash
-	}
-	record, err := app.FindRecordById(collection, id)
+	record, err := app.FindRecordById("stores", endpoint.Store)
 	if err != nil {
 		return nil, fmt.Errorf("%w: store not found", ErrInvalid)
 	}
 	store := &resolvedStore{record: record}
 	store.game = record.GetString("game")
-	items, err := app.FindRecordsByFilter("inventory_items", "inventory = {:id} || stash = {:id}", "", 0, 0, dbx.Params{"id": record.Id})
+	items, err := app.FindRecordsByFilter("inventory_items", "store = {:id}", "", 0, 0, dbx.Params{"id": record.Id})
 	if err != nil {
 		return nil, err
 	}
@@ -208,20 +199,10 @@ func resolveStore(app core.App, endpoint Endpoint) (*resolvedStore, error) {
 }
 
 func itemStore(app core.App, item *core.Record) (*resolvedStore, error) {
-	if item.GetString("inventory") != "" {
-		return resolveStore(app, Endpoint{Inventory: item.GetString("inventory")})
-	}
-	if item.GetString("stash") != "" {
-		return resolveStore(app, Endpoint{Stash: item.GetString("stash")})
+	if item.GetString("store") != "" {
+		return resolveStore(app, Endpoint{Store: item.GetString("store")})
 	}
 	return nil, fmt.Errorf("%w: item has no source store", ErrInvalid)
-}
-
-func destinationEndpoint(endpoint Endpoint, field string) string {
-	if field == "inventory" {
-		return endpoint.Inventory
-	}
-	return endpoint.Stash
 }
 
 func containerRecord(app core.App, id string) bool {
