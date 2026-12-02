@@ -270,7 +270,7 @@ func TestDeletingGameCascadesOwnedData(t *testing.T) {
 	book := makeRecord(t, app, "spellbooks", map[string]any{"character": character.Id, "name": "Book"})
 	spell := makeRecord(t, app, "catalog", map[string]any{"system": game.GetString("system"), "type": "spell", "source": "TEST", "source_id": "spark", "name": "Spark", "original_json": map[string]any{"entries": []string{"A spark."}}})
 	entry := makeRecord(t, app, "spellbook_spells", map[string]any{"spellbook": book.Id, "spell": spell.Id})
-	personal := makeRecord(t, app, "stashes", map[string]any{"game": game.Id, "kind": "personal", "name": "Personal", "owner": character.Id})
+	personal := makeRecord(t, app, "stashes", map[string]any{"game": game.Id, "kind": "personal", "name": "Personal", "character": character.Id})
 	stashItem := makeRecord(t, app, "inventory_items", map[string]any{"stash": stash.Id, "name": "Torch", "quantity": 1})
 	if err := app.Delete(game); err != nil {
 		t.Fatal(err)

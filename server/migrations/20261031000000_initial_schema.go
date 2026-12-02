@@ -13,8 +13,8 @@ func init() {
 		systems := core.NewBaseCollection("systems")
 		systems.Fields.Add(&core.TextField{Name: "key", Required: true, Max: 64})
 		systems.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 120})
-		systems.ListRule = types.Pointer("")
-		systems.ViewRule = types.Pointer("")
+		systems.ListRule = types.Pointer("") // Publicly listable
+		systems.ViewRule = types.Pointer("") // Publicly viewable
 		systems.AddIndex("idx_systems_key", true, "key", "")
 		if err := app.Save(systems); err != nil {
 			return err
@@ -22,7 +22,6 @@ func init() {
 
 		profiles := core.NewBaseCollection("profiles")
 		profiles.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 120})
-		profiles.Fields.Add(&core.TextField{Name: "accent", Max: 7})
 		setPublicRules(profiles)
 		if err := app.Save(profiles); err != nil {
 			return err
@@ -84,7 +83,7 @@ func init() {
 		stashes.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 160})
 		stashes.Fields.Add(&core.TextField{Name: "location", Max: 500})
 		stashes.Fields.Add(&core.TextField{Name: "notes", Max: 100000})
-		stashes.Fields.Add(&core.RelationField{Name: "owner", MaxSelect: 1, CollectionId: characters.Id, CascadeDelete: true})
+		stashes.Fields.Add(&core.RelationField{Name: "character", MaxSelect: 1, CollectionId: characters.Id, CascadeDelete: true})
 		stashes.Fields.Add(&core.JSONField{Name: "balances"})
 		stashes.AddIndex("idx_stashes_party", true, "game", "kind = 'party'")
 		setPublicRules(stashes)
@@ -95,12 +94,10 @@ func init() {
 		inventories := core.NewBaseCollection("inventories")
 		inventories.Fields.Add(&core.RelationField{Name: "game", Required: true, MaxSelect: 1, CollectionId: games.Id, CascadeDelete: true})
 		inventories.Fields.Add(&core.RelationField{Name: "character", MaxSelect: 1, CollectionId: characters.Id, CascadeDelete: true})
-		inventories.Fields.Add(&core.RelationField{Name: "stash", MaxSelect: 1, CollectionId: stashes.Id})
 		inventories.Fields.Add(&core.NumberField{Name: "capacity", Min: pointer(0.0)})
 		inventories.Fields.Add(&core.BoolField{Name: "capacity_known"})
 		inventories.Fields.Add(&core.JSONField{Name: "balances"})
 		inventories.AddIndex("idx_inventories_character", true, "character", "character != ''")
-		inventories.AddIndex("idx_inventories_stash", true, "stash", "stash != ''")
 		setPublicRules(inventories)
 		if err := app.Save(inventories); err != nil {
 			return err

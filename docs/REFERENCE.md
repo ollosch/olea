@@ -66,13 +66,13 @@ Migrations live in `server/migrations/`; read the relevant migration for exact f
 | Collection | Purpose |
 |---|---|
 | `systems` | Rulesets (`dnd5e`, `adnd2e`, `ose`). |
-| `profiles` | Local display labels and accent; not accounts. |
+| `profiles` | Local display labels; not accounts. |
 | `games` | Mechanics container: name, system, GM profile, encounter visibility. |
 | `characters` | Character name, game, owner profile. |
 | `catalog` | Imported items, spells, creatures; `original_json` preserves source data. |
 | `inventories` | Character-carried inventory, capacity, currency balances. |
 | `inventory_items` | Items with quantity, weight, notes, containers, optional catalog reference. |
-| `stashes` | Party/personal/location stores with currency balances. |
+| `stashes` | Party/personal/location stores with optional owning character and currency balances. |
 | `spellbooks` / `spellbook_spells` | Character spellbooks and catalog spell references. |
 | `encounters` / `encounter_creatures` | Reusable preparation groups. |
 | `combats` / `combatants` | Live combat state, initiative, HP, conditions, ordering, player display flags. |

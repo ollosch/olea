@@ -62,6 +62,10 @@ func TestFreshSchemaKeepsCoreCollectionsAndDropsWorldTables(t *testing.T) {
 		{"inventories", "pp", false},
 		{"stashes", "cp", false},
 		{"stashes", "pp", false},
+		{"profiles", "accent", false},
+		{"inventories", "stash", false},
+		{"stashes", "owner", false},
+		{"stashes", "character", true},
 	} {
 		collection, err := app.FindCollectionByNameOrId(check.collection)
 		if err != nil {

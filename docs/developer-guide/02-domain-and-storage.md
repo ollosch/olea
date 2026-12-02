@@ -27,10 +27,10 @@ Arrows are conceptual, not a complete schema diagram. Relations live on the chil
 | Collection | Meaning and important distinction | Where to read |
 |---|---|---|
 | `systems` | Stable `key` identifies built-in rules; a game has one system. | `20261031000000_initial_schema.go`, `src/lib/systems.ts` |
-| `profiles` | Name and accent, used for GM assignment or character ownership. **Not a login.** | baseline migration |
+| `profiles` | Name, used for GM assignment or character ownership. **Not a login.** | baseline migration |
 | `games`, `characters` | A game groups a party and chooses a system; characters can have a profile owner. | baseline migration |
 | `catalog` | Imported spell/item/creature, normalized fields plus original JSON, alternate description and notes. | baseline migration |
-| `inventories`, `stashes`, `inventory_items` | Character-carried inventory and party/personal/location stores; items may have containers, quantities, weight and catalog references. | baseline migration |
+| `inventories`, `stashes`, `inventory_items` | Character-carried inventory and party/personal/location stores; stashes may have an owning character. Items may have containers, quantities, weight and catalog references. | baseline migration |
 | `spellbooks`, `spellbook_spells` | Named character collections; join record links a book to a catalog spell. | baseline migration |
 | `encounters`, `encounter_creatures` | Reusable preparation group and creature/custom entries with quantity and notes. | baseline migration |
 | `combats`, `combatants` | Live instances with independently stored HP, initiative, conditions, turn and active participant. | baseline migration; `src/lib/liveCombat.ts`, `src/lib/encounterOrder.ts` |
