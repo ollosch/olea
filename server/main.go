@@ -3,7 +3,6 @@ package main
 import (
 	"embed"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -29,10 +28,8 @@ import (
 	"olise/dnd5eimport"
 	_ "olise/migrations"
 	"olise/participation"
-	"olise/playerview"
-	"olise/recordupdate"
 	"olise/stores"
-	"olise/transfers"
+	"olise/transport"
 )
 
 // The placeholder keeps Go builds valid before the frontend is built.
@@ -193,45 +190,7 @@ func main() {
 		},
 	})
 	app.OnServe().BindFunc(func(e *core.ServeEvent) error {
-		participation.RegisterRoutes(e)
-		playerview.RegisterRoutes(e)
-		characterdeletion.RegisterRoutes(e)
-		e.Router.POST("/api/olise/transfers/item", func(re *core.RequestEvent) error {
-			var request transfers.ItemRequest
-			if err := re.BindBody(&request); err != nil {
-				return re.BadRequestError("Invalid transfer request.", err)
-			}
-			if err := transfers.Item(re.App, request); err != nil {
-				return re.BadRequestError(err.Error(), nil)
-			}
-			return re.NoContent(204)
-		})
-		e.Router.POST("/api/olise/transfers/coins", func(re *core.RequestEvent) error {
-			var request transfers.CoinRequest
-			if err := re.BindBody(&request); err != nil {
-				return re.BadRequestError("Invalid transfer request.", err)
-			}
-			if err := transfers.Coins(re.App, request); err != nil {
-				return re.BadRequestError(err.Error(), nil)
-			}
-			return re.NoContent(204)
-		})
-		e.Router.POST("/api/olise/records/{collection}/{id}/update", func(re *core.RequestEvent) error {
-			var request struct {
-				Expected map[string]any `json:"expected"`
-				Fields   map[string]any `json:"fields"`
-			}
-			if err := re.BindBody(&request); err != nil {
-				return re.BadRequestError("Invalid update request.", err)
-			}
-			if err := recordupdate.Update(re.App, re.Request.PathValue("collection"), re.Request.PathValue("id"), request.Expected, request.Fields); err != nil {
-				if errors.Is(err, recordupdate.ErrConflict) {
-					return re.JSON(409, map[string]string{"message": err.Error()})
-				}
-				return re.BadRequestError(err.Error(), nil)
-			}
-			return re.NoContent(204)
-		})
+		transport.RegisterRoutes(e)
 		public, err := fs.Sub(frontend, "ui/dist")
 		if err != nil {
 			return err

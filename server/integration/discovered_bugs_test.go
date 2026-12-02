@@ -76,9 +76,9 @@ func TestDirectStoreChangeCannotSplitNestedContainers(t *testing.T) {
 }
 
 // TestCrossSystemCharacterMoveMustBeRejected covers the interaction between
-// stores.moveCharacterStores and stores.validateItem: moving a Character to a
-// Game with a different System is accepted, but its catalog-linked items keep
-// the old System and can no longer be transferred, saved or preserved to Loot.
+// stores.protectCharacterGameChange and stores.validateItem: a Character cannot
+// move to another Game, so its catalog-linked items cannot be left tied to the
+// old Game System.
 func TestCrossSystemCharacterMoveMustBeRejected(t *testing.T) {
 	app := newTestApp(t)
 	f := newFixture(t, app)

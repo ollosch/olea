@@ -12,7 +12,7 @@ import (
 	"olise/transfers"
 )
 
-func TestMoveCharacterToOtherGameMovesOwnedStoresAndClearsSelection(t *testing.T) {
+func TestCharacterGameMoveIsRejectedWithoutChangingOwnedStoresOrSelection(t *testing.T) {
 	app := newTestApp(t)
 	f := newFixture(t, app)
 	hero := character(t, f, "Hero", f.player)
@@ -29,60 +29,37 @@ func TestMoveCharacterToOtherGameMovesOwnedStoresAndClearsSelection(t *testing.T
 	selectCharacter(t, app, f.game.Id, f.player.Id, hero.Id)
 
 	hero.Set("game", f.otherGame.Id)
-	if err := app.Save(hero); err != nil {
+	if err := app.Save(hero); err == nil {
+		t.Fatal("character moved to another game")
+	}
+	stored, err := app.FindRecordById("characters", hero.Id)
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{inv.Id, personal.Id} {
+	if stored.GetString("game") != f.game.Id {
+		t.Fatalf("rejected move changed the character game to %q", stored.GetString("game"))
+	}
+	for _, id := range []string{inv.Id, personal.Id, party.Id} {
 		store, err := app.FindRecordById("stores", id)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if store.GetString("game") != f.otherGame.Id {
-			t.Fatalf("owned store %s game = %q, want %q", id, store.GetString("game"), f.otherGame.Id)
+		if store.GetString("game") != f.game.Id {
+			t.Fatalf("rejected move changed store %s game to %q", id, store.GetString("game"))
 		}
-	}
-	partyStore, err := app.FindRecordById("stores", party.Id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if partyStore.GetString("game") != f.game.Id {
-		t.Fatal("party stash moved with the character")
 	}
 	movedItem, err := app.FindRecordById("inventory_items", item.Id)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if movedItem.GetString("store") != inv.Id {
-		t.Fatal("item did not stay with its inventory")
+		t.Fatal("rejected move changed the item store")
 	}
-	if got := membership(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != "" {
-		t.Fatalf("old-game selection survived the move: %q", got)
+	if got := membership(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != hero.Id {
+		t.Fatalf("rejected move changed the selection: %q", got)
 	}
-
-	view, err := playerview.PlayerView(app, f.otherGame.Id, f.player.Id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, store := range view.Stores {
-		if store.ID == inv.Id {
-			t.Fatal("inventory appeared in the new game before selection")
-		}
-	}
-	if err := participation.SelectCharacter(app, f.otherGame.Id, f.player.Id, hero.Id); err != nil {
-		t.Fatal(err)
-	}
-	view, err = playerview.PlayerView(app, f.otherGame.Id, f.player.Id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := false
-	for _, store := range view.Stores {
-		if store.ID == inv.Id {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("inventory is missing after selecting the character in its new game")
+	if err := participation.SelectCharacter(app, f.otherGame.Id, f.player.Id, hero.Id); err == nil {
+		t.Fatal("character from another game was selectable")
 	}
 }
 

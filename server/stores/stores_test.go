@@ -1,6 +1,8 @@
 package stores
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -170,9 +172,7 @@ func TestCharacterAndInventoryCreationRollBackTogether(t *testing.T) {
 	character := core.NewRecord(model)
 	character.Set("name", "Rollback")
 	character.Set("game", f.game.Id)
-	err = app.RunInTransaction(func(txApp core.App) error {
-		return txApp.Save(character)
-	})
+	err = app.Save(character)
 	if err == nil {
 		t.Fatal("expected character creation to fail when inventory creation fails")
 	}
@@ -182,6 +182,47 @@ func TestCharacterAndInventoryCreationRollBackTogether(t *testing.T) {
 	after := storesFor(t, app, "kind = 'inventory'", nil)
 	if len(after) != len(before) {
 		t.Fatal("failed transaction left an orphan inventory behind")
+	}
+}
+
+func TestCharacterRequestRollsBackWhenInventoryCreationFails(t *testing.T) {
+	app := testApp(t)
+	f := newFixture(t, app)
+	app.OnRecordCreate("stores").BindFunc(func(e *core.RecordEvent) error {
+		if e.Record.GetString("kind") == "inventory" {
+			return errors.New("forced inventory failure")
+		}
+		return e.Next()
+	})
+	router, err := apis.NewRouter(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := router.BuildMux()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	body, err := json.Marshal(map[string]any{"name": "ApiRollback", "game": f.game.Id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, err := http.NewRequest(http.MethodPost, server.URL+"/api/collections/characters/records", bytes.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusBadRequest {
+		t.Fatalf("character request status = %d, want %d", response.StatusCode, http.StatusBadRequest)
+	}
+	if _, err := app.FindFirstRecordByFilter("characters", "name = 'ApiRollback'"); err == nil {
+		t.Fatal("failed request left the character behind")
 	}
 }
 
@@ -530,41 +571,34 @@ func TestInternalBulkMoveAndCharacterDeletionStayValid(t *testing.T) {
 	}
 }
 
-func TestCharacterGameMovesRespectSystemsAndMoveStores(t *testing.T) {
+func TestCharacterGameIsImmutable(t *testing.T) {
 	app := testApp(t)
 	f := newFixture(t, app)
-
-	crossSystem, err := app.FindRecordById("characters", f.character.Id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	crossSystem.Set("game", f.otherGame.Id)
-	if err := app.Save(crossSystem); err == nil {
-		t.Fatal("character moved to a game with a different system")
-	}
-	unchanged, err := app.FindRecordById("stores", f.inventory.Id)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if unchanged.GetString("game") != f.game.Id {
-		t.Fatal("rejected character move changed the inventory game")
-	}
-
 	sameSystemGame := saveRecord(t, app, "games", map[string]any{"name": "Same system", "system": f.system.Id})
-	move, err := app.FindRecordById("characters", f.character.Id)
+
+	for name, gameID := range map[string]string{"same system": sameSystemGame.Id, "different system": f.otherGame.Id} {
+		character, err := app.FindRecordById("characters", f.character.Id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		character.Set("game", gameID)
+		if err := app.Save(character); err == nil {
+			t.Fatalf("character moved to a %s game", name)
+		}
+	}
+	stored, err := app.FindRecordById("characters", f.character.Id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	move.Set("game", sameSystemGame.Id)
-	if err := app.Save(move); err != nil {
-		t.Fatalf("same-system character move failed: %v", err)
+	if stored.GetString("game") != f.game.Id {
+		t.Fatalf("rejected game change moved the character to %q", stored.GetString("game"))
 	}
-	movedInventory, err := app.FindRecordById("stores", f.inventory.Id)
+	inventory, err := app.FindRecordById("stores", f.inventory.Id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if movedInventory.GetString("game") != sameSystemGame.Id {
-		t.Fatal("inventory did not follow its character to the new game")
+	if inventory.GetString("game") != f.game.Id {
+		t.Fatal("rejected game change moved the inventory")
 	}
 }
 

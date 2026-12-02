@@ -193,7 +193,7 @@ func TestPlayerCannotMoveAnotherCharactersInventoryAndGMCan(t *testing.T) {
 	}
 }
 
-func TestRevealLootBroadcastsRealtimeUpdateWithAllHooks(t *testing.T) {
+func TestRevealLootAlsoBroadcastsGenericStoreUpdateWithAllHooks(t *testing.T) {
 	app := newTestApp(t)
 	f := newFixture(t, app)
 	if _, err := apis.NewRouter(app); err != nil {
@@ -268,5 +268,70 @@ func TestRevealLootBroadcastsRealtimeUpdateWithAllHooks(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("revealed loot did not appear in the player view")
+	}
+}
+
+func TestRevealLootDeliversGameScopedEventWithAllHooks(t *testing.T) {
+	app := newTestApp(t)
+	f := newFixture(t, app)
+	if _, err := apis.NewRouter(app); err != nil {
+		t.Fatal(err)
+	}
+	loot, err := playerview.PrepareLoot(app, playerview.LootRequest{
+		Game: f.game.Id, Profile: f.gm.Id, Role: playerview.RoleGM,
+		Name: "Game scoped cache", Location: "Cave",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loot.GetBool("visible") {
+		t.Fatal("loot starts visible")
+	}
+	view, err := playerview.PlayerView(app, f.game.Id, f.player.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, store := range view.Stores {
+		if store.ID == loot.Id {
+			t.Fatal("hidden loot was visible in the player view before reveal")
+		}
+	}
+
+	client := subscriptions.NewDefaultClient()
+	topic := playerview.LootRevealTopic(f.game.Id)
+	client.Subscribe(topic)
+	app.SubscriptionsBroker().Register(client)
+	t.Cleanup(func() { app.SubscriptionsBroker().Unregister(client.Id()) })
+
+	if _, err := playerview.RevealLoot(app, playerview.RevealRequest{
+		Game: f.game.Id, Profile: f.gm.Id, Role: playerview.RoleGM, Loot: loot.Id,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	select {
+	case message := <-client.Channel():
+		if message.Name != topic {
+			t.Fatalf("reveal event name = %q, want %q", message.Name, topic)
+		}
+		var event struct {
+			Type string `json:"type"`
+			Game string `json:"game"`
+			Loot struct {
+				ID      string `json:"id"`
+				Visible bool   `json:"visible"`
+			} `json:"loot"`
+		}
+		if err := json.Unmarshal(message.Data, &event); err != nil {
+			t.Fatal(err)
+		}
+		if event.Type != playerview.LootRevealedEventType || event.Game != f.game.Id {
+			t.Fatalf("unexpected reveal envelope: %+v", event)
+		}
+		if event.Loot.ID != loot.Id || !event.Loot.Visible {
+			t.Fatalf("unexpected reveal loot: %+v", event.Loot)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for the game-scoped reveal event")
 	}
 }

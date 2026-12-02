@@ -22,7 +22,7 @@ Host machine                       Other devices on trusted LAN
      SQLite + files + metadata
 ```
 
-The server does not bundle reference content. The host can import local material. `profiles` are local labels, not authenticated users. The app is designed for a trusted LAN: collection rules are publicly accessible and player-display settings are UI presentation, not security boundaries.
+The server does not bundle reference content. The host can import local material. `profiles` are local labels, not authenticated users, and `game_memberships` join a Profile to a Game with an optional selected Character. The app is designed for a trusted LAN: collection rules are publicly accessible and player-display/Loot-visibility settings are application behavior, not security boundaries.
 
 ## Reading paths
 
@@ -39,17 +39,23 @@ The server does not bundle reference content. The host can import local material
 
 ```text
 server/
-  main.go              entry point; PocketBase setup, hooks, CLI commands, HTTP routes
+  main.go              entry point; PocketBase setup, hooks, CLI commands; mounts transport routes
+  transport/           HTTP request binding and custom route registration
   go.mod, go.sum       Go module, versions and integrity records
   migrations/          baseline schema and migration tests
   catalogimport/       neutral catalog format, validation, transactional upsert
   dnd5eimport/         5e spell, creature and item source adapters
   adnd2eimport/        2e spell and creature source adapters
+  participation/       Game membership, Character assignment/selection, death
+  playerview/          role-filtered views, Loot, role-checked transfers
+  stores/              unified Store/Item behavior and record hooks
+  characterdeletion/   belongings preview and safe Character deletion
   transfers/           transactional item and currency movement
   currency/            server-side denomination and balance rules
   recordupdate/        guarded compare-and-update implementation
   encounters/          encounter integration tests
   spellbooks/          spellbook integration tests
+  integration/         cross-package lifecycle and player-view tests
   ui/                  embedded frontend placeholder and generated ui/dist
 src/
   App.vue              frontend placeholder; the new UI is not built yet
@@ -60,10 +66,10 @@ src/
 
 ## Five ideas to retain
 
-1. **PocketBase provides ordinary collection CRUD.** There is no Laravel-style controller per collection in this repository. Schemas and access rules are created by Go migrations; the Vue client calls the PocketBase SDK.
-2. **Olise adds custom endpoints for some invariants.** `server/main.go` binds a request and delegates to packages such as `transfers` and `recordupdate`. Not every write goes through these endpoints.
+1. **PocketBase provides ordinary collection CRUD.** There is no Laravel-style controller per collection in this repository. Schemas and access rules are created by Go migrations; the Vue client calls the PocketBase SDK. Record hooks in `server/stores` and `server/participation` still create Inventories and validate membership/selection.
+2. **Olise adds custom endpoints for some invariants.** `server/transport/routes.go` binds requests and delegates to packages such as `participation`, `playerview`, `characterdeletion`, `transfers` and `recordupdate`; `server/main.go` mounts them with `transport.RegisterRoutes`. Domain packages do not register their own routes, and not every write goes through these endpoints.
 3. **A transaction belongs around a multi-record invariant.** In `transfers.Item`, source and destination are validated and changed using the transaction's `tx`, not the original `app`.
-4. **Imported content has two identities.** Stable source identity (`system`, `type`, `source`, `source_id`) finds an existing catalog record on reimport; the PocketBase `id` is the record relation used by inventories, spellbooks, encounters and other collections.
+4. **Imported content has two identities.** Stable source identity (`system`, `type`, `source`, `source_id`) finds an existing catalog record on reimport; the PocketBase `id` is the record relation used by Stores, spellbooks, encounters and other collections.
 5. **UI restrictions aren't authorization.** The server currently assumes trusted LAN participants. A screen that hides a button or enemy name does not prevent an API client from reading or writing records.
 
 ## Study routine

@@ -65,8 +65,8 @@ An interface specifies methods, not an inheritance hierarchy. A type satisfies a
 Type assertions ask what concrete value is inside an interface:
 
 ```go
-field, ok := items.Fields.GetByName("inventory").(*core.RelationField)
-if !ok { return fmt.Errorf("inventory relation field is missing") }
+field, ok := items.Fields.GetByName("store").(*core.RelationField)
+if !ok { return fmt.Errorf("store relation field is missing") }
 ```
 
 The two-result form is safe if the type is different. The single-result form panics on mismatch. See `server/migrations/schema_scope_test.go`.

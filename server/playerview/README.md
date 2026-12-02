@@ -11,15 +11,18 @@ boundaries.
 
 ## Integration
 
-Register the routes inside the existing `OnServe` hook before the static
-frontend catch-all:
+HTTP adaptation now lives in `server/transport`. `main.go` registers the domain
+routes inside `OnServe` before the static frontend catch-all:
 
 ```go
-import "olise/playerview"
+import "olise/transport"
 
 // inside app.OnServe().BindFunc(...)
-playerview.RegisterRoutes(e)
+transport.RegisterRoutes(e)
 ```
+
+`transport.RegisterRoutes` binds the playerview operations to the routes below;
+`playerview` itself is a domain package and no longer owns HTTP routes.
 
 Routes:
 
@@ -46,45 +49,66 @@ that wins the race makes the whole transfer fail without moving anything.
 
 ## Realtime reveal contract
 
-Revealing Loot saves that `stores` record with `kind = "loot"` and
-`visible = true`. PocketBase's normal record realtime broadcast is the event
-mechanism; no parallel websocket protocol is introduced.
+PocketBase's realtime subscription endpoint accepts arbitrary topic strings in
+addition to collection topics (`realtimeSetSubscriptions` in
+`apis/realtime.go`), and the app subscription broker can deliver custom
+`subscriptions.Message` values. We use one dedicated reveal topic per Game
+instead of overloading the generic `stores` record update.
 
-Clients subscribe through the normal PocketBase realtime endpoint to
-`stores/*` (or `stores/<lootId>`). On reveal they receive:
+Topic: `olise:game:<gameId>:loot-reveal` (`playerview.LootRevealTopic`).
+
+Client subscription and popup condition:
+
+```js
+pb.realtime.subscribe(`olise:game:${gameId}:loot-reveal`, (event) => {
+  if (event.type === "loot.revealed" && event.game === gameId) {
+    showLootPopup(event.loot);
+  }
+});
+```
+
+After a hidden-to-visible transition commits, the server sends this message to
+clients subscribed to that Game's topic. The SSE event name is the exact
+subscription topic, as required by the PocketBase JS SDK's EventSource
+listeners. Payload:
 
 ```json
 {
-  "name": "stores/*",
-  "data": {
-    "action": "update",
-    "record": {
-      "id": "<loot id>",
-      "game": "<game id>",
-      "kind": "loot",
-      "visible": true
-    }
+  "type": "loot.revealed",
+  "game": "<game id>",
+  "loot": {
+    "id": "<loot id>",
+    "game": "<game id>",
+    "kind": "loot",
+    "name": "Surprise cache",
+    "location": "Cave",
+    "visible": true,
+    "balances": {"gp": 4},
+    "items": []
   }
 }
 ```
 
-The Loot popup condition is:
+`loot` uses the same `StoreView` shape as the view route, including contents, so
+a client can show the popup without ever having seen the hidden Store. A Player
+with no selected Character can subscribe and receive the event; selection is
+not involved.
 
-1. event action is `update`, and
-2. `record.game` is the client's current Game, and
-3. `record.kind` is `loot`, and
-4. `record.visible` is `true`, and
-5. the client saw the Store as hidden before the update (so reconnect or an
-   initial snapshot does not pop up old Loot).
+Game isolation is server-side: only clients subscribed to
+`olise:game:<gameId>:loot-reveal` receive that Game's event. This is a
+trusted-LAN delivery rule, not authentication or a confidentiality boundary.
+Delivery targets currently connected subscribers; this change adds no durable
+replay. Reconnect/backfill presentation remains a UI decision.
 
-The exact popup presentation and reconnect/deduplication behaviour remain a UI
-decision. Because the topic is a collection subscription, other Game clients
-can receive the same event; clients filter by `game`. That filtering is display
-behaviour, not access control.
+Only the explicit reveal operation broadcasts this event. Unrelated Store
+updates, direct edits that flip some other Store to `visible`, and repeated
+reveals of already-visible Loot do not emit a `loot.revealed` message. The
+normal PocketBase `stores` record update still fires and is useful for
+refreshing views, but it is not the popup trigger.
 
-GM validation and the hidden-to-visible transition also run in one transaction.
-Revealing already-visible Loot is a no-op and does not broadcast a second update,
-so clients see at most one reveal event for one transition.
+GM validation and the hidden-to-visible transition run in one transaction.
+Revealing already-visible Loot is a no-op, so clients see at most one reveal
+event per transition.
 
 ## Tests
 

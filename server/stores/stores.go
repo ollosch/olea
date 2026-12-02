@@ -8,7 +8,6 @@ import (
 	"github.com/pocketbase/dbx"
 	validation "github.com/pocketbase/ozzo-validation/v4"
 	"github.com/pocketbase/pocketbase/core"
-	"github.com/pocketbase/pocketbase/tools/hook"
 )
 
 const (
@@ -24,11 +23,7 @@ func RegisterHooks(app core.App) {
 	app.OnRecordValidate("stores").BindFunc(validateStore)
 	app.OnRecordDeleteRequest("stores").BindFunc(protectInventoryDeletionRequest)
 	app.OnRecordCreateExecute("characters").BindFunc(createCharacterInventory)
-	app.OnRecordUpdateExecute("characters").Bind(&hook.Handler[*core.RecordEvent]{
-		Id:       "oliseStoresMoveCharacterStores",
-		Priority: -100,
-		Func:     moveCharacterStores,
-	})
+	app.OnRecordValidate("characters").BindFunc(protectCharacterGameChange)
 	app.OnRecordUpdateExecute("games").BindFunc(protectGameSystemChange)
 	app.OnRecordValidate("inventory_items").BindFunc(validateItem)
 	app.OnRecordUpdateRequest("inventory_items").BindFunc(protectItemUpdateRequest)
@@ -182,80 +177,57 @@ func validateStore(e *core.RecordEvent) error {
 }
 
 func createCharacterInventory(e *core.RecordEvent) error {
-	if err := e.Next(); err != nil {
-		return err
-	}
-	character := e.Record
-	gameID := character.GetString("game")
-	if gameID == "" {
-		return nil
-	}
-	_, err := e.App.FindFirstRecordByFilter(
-		"stores",
-		"kind = 'inventory' && character = {:character}",
-		dbx.Params{"character": character.Id},
-	)
-	if err == nil {
-		return nil
-	}
-	if !errors.Is(err, sql.ErrNoRows) {
-		return err
-	}
-	collection, err := e.App.FindCollectionByNameOrId("stores")
-	if err != nil {
-		return err
-	}
-	inventory := core.NewRecord(collection)
-	inventory.Set("game", gameID)
-	inventory.Set("kind", kindInventory)
-	inventory.Set("character", character.Id)
-	inventory.Set("name", "Inventory")
-	inventory.Set("visible", true)
-	return e.App.Save(inventory)
+	originalApp := e.App
+	defer func() {
+		e.App = originalApp
+	}()
+	return originalApp.RunInTransaction(func(tx core.App) error {
+		e.App = tx
+		if err := e.Next(); err != nil {
+			return err
+		}
+		character := e.Record
+		gameID := character.GetString("game")
+		if gameID == "" {
+			return nil
+		}
+		_, err := tx.FindFirstRecordByFilter(
+			"stores",
+			"kind = 'inventory' && character = {:character}",
+			dbx.Params{"character": character.Id},
+		)
+		if err == nil {
+			return nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		collection, err := tx.FindCollectionByNameOrId("stores")
+		if err != nil {
+			return err
+		}
+		inventory := core.NewRecord(collection)
+		inventory.Set("game", gameID)
+		inventory.Set("kind", kindInventory)
+		inventory.Set("character", character.Id)
+		inventory.Set("name", "Inventory")
+		inventory.Set("visible", true)
+		return tx.Save(inventory)
+	})
 }
 
-func moveCharacterStores(e *core.RecordEvent) error {
+func protectCharacterGameChange(e *core.RecordEvent) error {
+	if e.Record.IsNew() {
+		return e.Next()
+	}
 	persisted, err := e.App.FindRecordById("characters", e.Record.Id)
 	if err != nil {
 		return err
 	}
-	oldGameID := persisted.GetString("game")
-	newGameID := e.Record.GetString("game")
-	if oldGameID == "" || newGameID == "" || oldGameID == newGameID {
-		return e.Next()
+	if persisted.GetString("game") != e.Record.GetString("game") {
+		return fieldError("game", "a character cannot change games")
 	}
-	oldGame, err := e.App.FindRecordById("games", oldGameID)
-	if err != nil {
-		return err
-	}
-	newGame, err := e.App.FindRecordById("games", newGameID)
-	if err != nil {
-		return err
-	}
-	if oldGame.GetString("system") != newGame.GetString("system") {
-		return fieldError("game", "a character cannot move between games with different systems")
-	}
-	if err := e.Next(); err != nil {
-		return err
-	}
-	records, err := e.App.FindRecordsByFilter(
-		"stores",
-		"character = {:character}",
-		"",
-		0,
-		0,
-		dbx.Params{"character": e.Record.Id},
-	)
-	if err != nil {
-		return err
-	}
-	for _, store := range records {
-		store.Set("game", newGameID)
-		if err := e.App.SaveNoValidate(store); err != nil {
-			return err
-		}
-	}
-	return nil
+	return e.Next()
 }
 
 func protectInventoryDeletionRequest(e *core.RecordRequestEvent) error {

@@ -620,7 +620,7 @@ func TestPrepareLootStartsHiddenAndRevealMakesItShared(t *testing.T) {
 	}
 }
 
-func TestRevealLootBroadcastsAStoreUpdateForGameClients(t *testing.T) {
+func TestRevealAlsoBroadcastsGenericStoreUpdateForViewRefresh(t *testing.T) {
 	app := testApp(t)
 	f := newFixture(t, app)
 	loot, err := PrepareLoot(app, LootRequest{

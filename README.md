@@ -40,7 +40,7 @@ The GM marks a Character dead through the participation route; this does not del
 
 ### Routes and schema
 
-The baseline migration defines the current schema directly, and the database contains only disposable test data. Update the baseline instead of adding compatibility migrations, backfills or data-preservation code for old test databases. All collections are publicly readable and writable through PocketBase's API, and the custom routes below are unauthenticated; on the trusted LAN they are interaction rules, not access controls.
+The baseline migration defines the current schema directly, and the database contains only disposable test data. Update the baseline instead of adding compatibility migrations, backfills or data-preservation code for old test databases. All collections are publicly readable and writable through PocketBase's API, and the custom routes below are unauthenticated; on the trusted LAN they are interaction rules, not access controls. The routes are bound in `server/transport/routes.go`; `server/main.go` mounts them with `transport.RegisterRoutes`, while the domain packages expose operations rather than HTTP handlers.
 
 | Method | Path | Purpose |
 |---|---|---|

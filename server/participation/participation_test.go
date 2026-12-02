@@ -2,9 +2,13 @@ package participation
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/pocketbase/pocketbase"
+	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
 	_ "olise/migrations"
 	"olise/stores"
@@ -353,7 +357,7 @@ func TestMarkDeadPreservesBelongingsAndSelection(t *testing.T) {
 	}
 }
 
-func TestPersistenceHookClearsSelectionWhenCharacterChangesGame(t *testing.T) {
+func TestPersistenceHookRejectsCharacterGameChange(t *testing.T) {
 	app := testApp(t)
 	f := newFixture(t, app)
 	if _, err := Join(app, f.game.Id, f.player.Id); err != nil {
@@ -367,20 +371,148 @@ func TestPersistenceHookClearsSelectionWhenCharacterChangesGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	character.Set("game", f.otherGame.Id)
-	if err := app.Save(character); err != nil {
-		t.Fatal(err)
+	if err := app.Save(character); err == nil {
+		t.Fatal("persistence hook allowed a character to change games")
 	}
-	if got := membershipFor(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != "" {
-		t.Fatalf("moving a character to another game left a stale selection: %q", got)
+	if got := membershipFor(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != character.Id {
+		t.Fatalf("rejected game change altered the selection: %q", got)
 	}
 	inventory, err := app.FindFirstRecordByFilter("stores", "kind = 'inventory' && character = {:character}", map[string]any{"character": character.Id})
 	if err != nil {
+		t.Fatalf("stores hooks did not create an inventory: %v", err)
+	}
+	if inventory.GetString("game") != f.game.Id {
+		t.Fatalf("rejected game change moved the inventory to %q", inventory.GetString("game"))
+	}
+	if err := SelectCharacter(app, f.otherGame.Id, f.player.Id, character.Id); err == nil {
+		t.Fatal("character from another game was selectable")
+	}
+}
+
+func TestCharacterUpdateFailureKeepsSelection(t *testing.T) {
+	app := testApp(t)
+	f := newFixture(t, app)
+	if _, err := Join(app, f.game.Id, f.player.Id); err != nil {
 		t.Fatal(err)
 	}
-	if inventory.GetString("game") != f.otherGame.Id {
-		t.Fatalf("stores hook did not move the inventory with the character: %q", inventory.GetString("game"))
+	character := makeRecord(t, app, "characters", map[string]any{"name": "Original", "game": f.game.Id, "owner": f.player.Id})
+	if err := SelectCharacter(app, f.game.Id, f.player.Id, character.Id); err != nil {
+		t.Fatal(err)
 	}
-	if err := SelectCharacter(app, f.otherGame.Id, f.player.Id, character.Id); err != nil {
-		t.Fatalf("character should be selectable in its new game: %v", err)
+	app.OnRecordUpdateExecute("characters").BindFunc(func(e *core.RecordEvent) error {
+		return errors.New("forced update failure")
+	})
+	character.Set("name", "Changed")
+	if err := app.Save(character); err == nil {
+		t.Fatal("expected the character update to fail")
+	}
+	if got := membershipFor(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != character.Id {
+		t.Fatalf("failed update cleared the selection: %q", got)
+	}
+	persisted, err := app.FindRecordById("characters", character.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted.GetString("name") != "Original" {
+		t.Fatalf("failed update persisted the name: %q", persisted.GetString("name"))
+	}
+}
+
+func TestCharacterRequestUpdateFailureKeepsSelection(t *testing.T) {
+	app := testApp(t)
+	f := newFixture(t, app)
+	if _, err := Join(app, f.game.Id, f.player.Id); err != nil {
+		t.Fatal(err)
+	}
+	character := makeRecord(t, app, "characters", map[string]any{"name": "Original", "game": f.game.Id, "owner": f.player.Id})
+	if err := SelectCharacter(app, f.game.Id, f.player.Id, character.Id); err != nil {
+		t.Fatal(err)
+	}
+	app.OnRecordUpdateExecute("characters").BindFunc(func(e *core.RecordEvent) error {
+		return errors.New("forced request update failure")
+	})
+	router, err := apis.NewRouter(app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler, err := router.BuildMux()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	request, err := http.NewRequest(
+		http.MethodPatch,
+		server.URL+"/api/collections/characters/records/"+character.Id,
+		strings.NewReader(`{"name":"Changed"}`),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+	if response.StatusCode < http.StatusBadRequest {
+		t.Fatalf("request update unexpectedly succeeded with status %d", response.StatusCode)
+	}
+	if got := membershipFor(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != character.Id {
+		t.Fatalf("failed request update cleared the selection: %q", got)
+	}
+	persisted, err := app.FindRecordById("characters", character.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted.GetString("name") != "Original" {
+		t.Fatalf("failed request update persisted the name: %q", persisted.GetString("name"))
+	}
+}
+
+func TestNestedTransactionRollbackRestoresCharacterAndSelection(t *testing.T) {
+	app := testApp(t)
+	f := newFixture(t, app)
+	if _, err := Join(app, f.game.Id, f.player.Id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Join(app, f.game.Id, f.other.Id); err != nil {
+		t.Fatal(err)
+	}
+	character := makeRecord(t, app, "characters", map[string]any{"name": "Original", "game": f.game.Id, "owner": f.player.Id})
+	if err := SelectCharacter(app, f.game.Id, f.player.Id, character.Id); err != nil {
+		t.Fatal(err)
+	}
+	rollback := errors.New("roll back outer transaction")
+	err := app.RunInTransaction(func(tx core.App) error {
+		updated, err := tx.FindRecordById("characters", character.Id)
+		if err != nil {
+			return err
+		}
+		updated.Set("owner", f.other.Id)
+		if err := tx.Save(updated); err != nil {
+			return err
+		}
+		membership, err := tx.FindFirstRecordByFilter("game_memberships", "game = {:game} && profile = {:profile}", map[string]any{"game": f.game.Id, "profile": f.player.Id})
+		if err != nil {
+			return err
+		}
+		if membership.GetString("selected_character") != "" {
+			return errors.New("selection was not cleared inside the nested transaction")
+		}
+		return rollback
+	})
+	if !errors.Is(err, rollback) {
+		t.Fatalf("expected the outer transaction to roll back, got %v", err)
+	}
+	persisted, err := app.FindRecordById("characters", character.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted.GetString("owner") != f.player.Id {
+		t.Fatalf("outer rollback did not restore the owner: %q", persisted.GetString("owner"))
+	}
+	if got := membershipFor(t, app, f.game.Id, f.player.Id).GetString("selected_character"); got != character.Id {
+		t.Fatalf("outer rollback did not restore the selection: %q", got)
 	}
 }

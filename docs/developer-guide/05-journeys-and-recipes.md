@@ -9,19 +9,19 @@ Read the code as a connected system instead of isolated packages. Trace real req
 1. The encounter UI loads the game, encounter, active combat and combatants. It computes ordering from system capabilities and the active participant via `src/lib/encounterOrder.ts`.
 2. The GM edits a draft. The client validates values and builds a field object including HP, initiative, conditions and notes.
 3. `guardedUpdate` in `src/lib/records.ts` builds `expected` from the saved snapshot and posts to the custom record-update endpoint.
-4. `main.go` binds the body and invokes `recordupdate.Update`. Inside its transaction, the server checks the expected fields, then saves the requested fields. A mismatch becomes 409; a successful update is 204.
+4. `server/transport/routes.go` binds the body and invokes `recordupdate.Update`. Inside its transaction, the server checks the expected fields, then saves the requested fields. A mismatch becomes 409; a successful update is 204.
 5. A PocketBase realtime event causes subscribed views to reload. The player display uses game visibility flags and `src/lib/playerEncounter.ts` to decide what to render. Those flags are not server-side secrecy.
 
 The UI must send several combatant fields together, so a change elsewhere to one of the compared fields may reject an apparently unrelated edit. Guarded updates avoid silent overwrites, but do not provide automatic merge. Preserve live drafts on refresh; inspect conflict/error paths before changing this behavior.
 
 ## Journey 2: move a stack of items
 
-1. The inventory UI loads a character, game, inventory, stashes and items. `ensureInventory` finds or creates an inventory. It computes allowed UI targets, but a client can send a request independently of the UI.
-2. On move, `transferItem` validates the entered positive whole quantity and posts `{ itemId, quantity, destination }` to `/api/olise/transfers/item`.
-3. `main.go` calls `transfers.Item`. The transaction resolves source and destination and checks same game, quantity and container constraints. When the entire stack moves, it updates the same item; for a partial stack it reduces the original and creates a new item with copied relevant fields. A whole container's descendants move with it.
+1. The equipment UI loads a Game, the membership's selected Character, Stores and items. `src/lib/stores.ts` finds that Character's Inventory and the accessible transfer targets; `src/lib/inventory.ts` flattens stored items and their container relationships. A client can send a request independently of the UI.
+2. On move, the client validates the entered positive whole quantity and posts `{ itemId, quantity, destination: { store }, containerId }` to `/api/olise/playerview/transfers/item` (or the plain `/api/olise/transfers/item`).
+3. `playerview.TransferItem` authorizes the Profile/role and Store access, then delegates to `transfers.Item` inside the same transaction. The transaction resolves source and destination Stores, checks same Game, quantity and container constraints. When the entire stack moves, it updates the same item; for a partial stack it reduces the original and creates a new item with copied relevant fields. A whole container's descendants move with it.
 4. On success the view reloads items. On failure it presents a server error where available. Other browser contexts receive updates and refresh their state.
 
-The exact transfer rules live on the server, not just in the disabled buttons. Coin transfers separately debit and credit in a single transaction with denomination and overflow checks. See `server/transfers/transfers.go` and `transfers_test.go`.
+The exact transfer rules live on the server, not just in the disabled buttons. Coin transfers separately debit and credit Store `balances` in a single transaction with denomination and overflow checks. See `server/transfers/transfers.go`, `server/playerview/transfer.go`, `src/lib/stores.ts` and their tests.
 
 ## Journey 3: import and use a creature
 
@@ -34,15 +34,15 @@ The exact transfer rules live on the server, not just in the disabled buttons. C
 
 1. Decide ownership, default, validation, visibility, and whether current data needs a backfill.
 2. Add a new registered migration under `server/migrations/`; don't edit an already-applied migration as the only upgrade mechanism. Follow the collection's existing fields and rules.
-3. If the field participates in a guarded update, update both `server/recordupdate/update.go` and `src/lib/records.ts`, including comparable fields and conflict behavior. Direct SDK CRUD and guarded routes have different paths.
-4. Update frontend record types, forms, display and loading/serialization as appropriate. Decide whether imports own the new field or user edits do.
+3. If the field participates in a guarded update, update both `server/recordupdate/update.go` and `src/lib/records.ts`, including comparable fields and conflict behavior. For a Store field, also check the hooks in `server/stores/stores.go` and the allowlists for `stores`; for an item field, check whether a transfer must copy it. Direct SDK CRUD and guarded routes have different paths.
+4. Update frontend record types, forms, display and loading/serialization as appropriate, including `src/lib/stores.ts`/`src/lib/inventory.ts` when Store or item types change. Decide whether imports own the new field or user edits do.
 5. Test fresh migration and populated upgrade/restart, write/read behavior, and meaningful stale/conflict cases. Run focused Go and UI tests, then `go -C server test ./...` and `bun run typecheck`.
 
 ## Recipe: add a multi-record operation
 
 1. Define the invariant and validation, including missing records, same-game/system checks, concurrent changes and retries.
 2. Put domain behavior in a Go package, accept `core.App`, and use `app.RunInTransaction` with **only `tx` for related reads and writes**. Return errors, don't perform HTTP response construction there.
-3. Register a small `OnServe` handler in `server/main.go` to bind a request, call the domain operation and translate success/errors. Current app assumes trusted LAN; this is not a pattern for internet authorization without additional checks.
+3. Add a small handler in `server/transport/routes.go` (mounted by `transport.RegisterRoutes`, which `server/main.go` calls) to bind a request, call the domain operation and translate success/errors. Domain packages do not register their own routes. Current app assumes trusted LAN; this is not a pattern for internet authorization without additional checks.
 4. Call it from the Vue view; keep pending/error state and do not replay uncertain operations. Verify rollback and concurrent/stale behavior with Go tests and add an end-to-end test where the browser flow is important.
 
 ## Recipe: add or adjust an importer
@@ -61,6 +61,7 @@ The complete project checklist is in the README's “Built-in system capabilitie
 - **There is no general login or tenant policy.** `setPublicRules`, direct collection CRUD and custom endpoints are trusted-LAN choices.
 - **A green UI test isn't a data-integrity proof.** Backend Go tests exercise transactions and the schema; frontend helper checks cover pure logic. Neither proves physical devices or printer alignment.
 - **The browser owns some domain behavior.** Combat creation, ordering and dice are not all on the server. A new client would need to respect those contracts or the logic must be moved intentionally.
+- **Inventories are created by a hook.** `server/stores` creates exactly one Inventory per Character; do not create or delete Inventories from the client. Stashes and Loot are separate `stores.kind` values, and Item containment is a separate item relation.
 - **Existing `updated` is not the guarded-update comparison.** See `src/lib/records.ts` and `server/recordupdate/update.go`.
 - **Imports are not backups.** They can recover reference entries, not reconstruct game data that references them.
 - **A generated frontend must be built before embedding.** A stale executable can serve old assets even after editing Vue source.
@@ -81,6 +82,6 @@ Use focused package and helper tests during development. These commands do diffe
 
 You add a field to an inventory item and want a safe concurrent edit. Which parts need to agree?
 
-**Suggested answer:** A new migration and upgrade test; the inventory UI's type, editor and payload (`src/lib/inventory.ts`); frontend `conflictFields`; server `allowedFields`/`comparableFields` and any related validation; tests demonstrating successful save and stale conflict. Consider transfer splitting: `transfers.Item` copies a specific set of fields into a new stack, so decide whether the new field must be copied there too.
+**Suggested answer:** A new migration and upgrade test; the equipment UI's type, editor and payload (`src/lib/inventory.ts`, plus `src/lib/stores.ts` if the Store shape changes); frontend `conflictFields`; server `allowedFields`/`comparableFields`, the `inventory_items` hooks in `server/stores/stores.go`, and any related validation; tests demonstrating successful save and stale conflict. Consider transfer splitting: `transfers.Item` copies a specific set of fields into a new stack, so decide whether the new field must be copied there too.
 
 Next: [06 — Online deployment](06-online-deployment.md).

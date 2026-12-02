@@ -29,10 +29,15 @@ func RegisterHooks(app core.App) {
 		return e.Next()
 	})
 	app.OnRecordUpdateExecute("characters").BindFunc(func(e *core.RecordEvent) error {
-		if err := clearCharacterSelections(e.App, e.Record.Id, e.Record.GetString("game"), e.Record.GetString("owner")); err != nil {
-			return err
-		}
-		return e.Next()
+		originalApp := e.App
+		return e.App.RunInTransaction(func(tx core.App) error {
+			e.App = tx
+			defer func() { e.App = originalApp }()
+			if err := e.Next(); err != nil {
+				return err
+			}
+			return clearCharacterSelections(tx, e.Record.Id, e.Record.GetString("game"), e.Record.GetString("owner"))
+		})
 	})
 	app.OnRecordAfterDeleteSuccess("characters").BindFunc(func(e *core.RecordEvent) error {
 		if err := clearCharacterSelections(e.App, e.Record.Id, "", ""); err != nil {

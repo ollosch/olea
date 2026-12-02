@@ -8,9 +8,9 @@ This guide does not implement online access. Discuss a deployment or stack chang
 
 ## What exists today
 
-- The app listens on a LAN interface by default and stores data locally; it serves Vue, ordinary PocketBase collection endpoints and custom routes (`server/main.go`).
+- The app listens on a LAN interface by default and stores data locally; it serves Vue, ordinary PocketBase collection endpoints and custom routes bound in `server/transport/routes.go` and mounted by `server/main.go`.
 - `profiles` are ordinary records for display/ownership labels and preferences, not accounts. Their IDs do not prove identity.
-- `setPublicRules` gives many collections public CRUD. The future UI will call PocketBase collection CRUD directly. Custom routes use `re.App` and do not authenticate a user or enforce membership.
+- `setPublicRules` gives many collections public CRUD. The future UI will call PocketBase collection CRUD directly. Transport handlers use `re.App` and call domain packages; participation/playerview/deletion routes enforce the supplied Profile, role and Game relationships, but nothing authenticates the caller.
 - `encounter_visible` and other switches change the player-facing UI. A connected client can still access data through the public API; hiding enemy details is not an authorization boundary.
 - Catalog records are system-wide, not scoped to an owner or game; current unique identity includes system/type/source/source_id, with no user or tenant key.
 
@@ -31,7 +31,7 @@ PocketBase is designed to provide authentication, collection rules and realtime,
 This is a risk map, not an implementation plan or a claim that existing code enforces it:
 
 1. **Decide trust and content boundaries.** Is a catalog owned by an individual, a game or a server? Can a user belong to multiple games? Are GM-only records secret from players? Can references be shared or copied? Decide who can upload, view, change, delete and export each type of record.
-2. **Add authenticated identities and membership.** Model account-to-game roles and character access independently from current local profile labels. Provide account lifecycle and a migration/adoption path for existing games and profiles. A successful login establishes identity, not authorization.
+2. **Add authenticated identities and membership.** Model authenticated account-to-game roles and character access independently from the current local `game_memberships`/profile labels. Provide account lifecycle and a migration/adoption path for existing games, memberships and profiles. A successful login establishes identity, not authorization.
 3. **Enforce authorization everywhere.** Restrict every collection operation, expansion, relation, file and realtime subscription. Protect custom routes independently: check the authenticated caller against all affected source and destination records inside the relevant operation. Audit other routes, admin surfaces, imports and background jobs. Filtered UI is only a projection of server permissions.
 4. **Redesign catalog tenancy and identity if users bring their own sources.** A global `(system,type,source,source_id)` key can merge users' records and expose or overwrite their edits. Choose tenant/catalog ownership, scoped uniqueness, data migration and reference remapping; preserve stable IDs where possible. Make cross-tenant references impossible without explicit authorized sharing.
 5. **Protect secrets and manage operations.** HTTPS, a well-defined reverse-proxy trust boundary, credential/token handling, rate limiting, service updates, monitoring, full backups, verified restore, capacity and incident response all become service responsibilities. Review SQLite's single-host operational fit against the actual workload before changing database or stack.

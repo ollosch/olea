@@ -217,38 +217,6 @@ func RegisterHooks(app core.App) {
 	})
 }
 
-func RegisterRoutes(e *core.ServeEvent) {
-	e.Router.POST("/api/olise/character-deletion/preview", func(re *core.RequestEvent) error {
-		var request PreviewRequest
-		if err := re.BindBody(&request); err != nil {
-			return re.BadRequestError("Invalid character deletion request.", err)
-		}
-		preview, err := Preview(re.App, request)
-		if err != nil {
-			return deletionError(re, err)
-		}
-		return re.JSON(200, preview)
-	})
-	e.Router.POST("/api/olise/character-deletion/delete", func(re *core.RequestEvent) error {
-		var request DeleteRequest
-		if err := re.BindBody(&request); err != nil {
-			return re.BadRequestError("Invalid character deletion request.", err)
-		}
-		result, err := Delete(re.App, request)
-		if err != nil {
-			return deletionError(re, err)
-		}
-		return re.JSON(200, result)
-	})
-}
-
-func deletionError(re *core.RequestEvent, err error) error {
-	if errors.Is(err, ErrNotGM) {
-		return re.ForbiddenError(err.Error(), nil)
-	}
-	return re.BadRequestError(err.Error(), nil)
-}
-
 func loadSnapshot(app core.App, gameID, gmProfileID, characterID string) (*snapshot, error) {
 	game, err := app.FindRecordById("games", gameID)
 	if err != nil {

@@ -81,10 +81,7 @@ func TransferChoicesFor(app core.App, gameID, profileID, role string) (*Transfer
 	invChoice := storeChoice(inventory)
 	choices.Inventory = &invChoice
 	for _, store := range stores {
-		if store.Id == inventory.Id || !isPlayerAccessibleStore(store, a.selection) {
-			continue
-		}
-		if !canTransferRecords(inventory, store, a) {
+		if transferBlockReason(inventory, store, a) != nil {
 			continue
 		}
 		choices.Stores = append(choices.Stores, storeChoice(store))
@@ -106,31 +103,4 @@ func storeChoice(record *core.Record) StoreChoice {
 		Location:  record.GetString("location"),
 		Visible:   record.GetBool("visible"),
 	}
-}
-
-func canTransferRecords(source, destination *core.Record, a *access) bool {
-	if source.Id == destination.Id {
-		return false
-	}
-	if source.GetString("game") != a.game || destination.GetString("game") != a.game {
-		return false
-	}
-	if a.gm {
-		return true
-	}
-	if a.selection == "" {
-		return false
-	}
-	sourceInventory := source.GetString("kind") == "inventory" && source.GetString("character") == a.selection
-	destinationInventory := destination.GetString("kind") == "inventory" && destination.GetString("character") == a.selection
-	if sourceInventory == destinationInventory {
-		return false
-	}
-	other := destination
-	if sourceInventory {
-		other = destination
-	} else {
-		other = source
-	}
-	return isPlayerAccessibleStore(other, a.selection)
 }
