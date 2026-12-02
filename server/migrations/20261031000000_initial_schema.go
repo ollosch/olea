@@ -59,29 +59,37 @@ func init() {
 			return err
 		}
 
+		/**
+		 * level and challenge_rating are text, not numbers, because values include things like "0"/"cantrip" and "1/2"
+		 */
 		catalog := core.NewBaseCollection("catalog")
 		catalog.Fields.Add(&core.RelationField{Name: "system", Required: true, MaxSelect: 1, CollectionId: systems.Id})
 		catalog.Fields.Add(&core.SelectField{Name: "type", Required: true, MaxSelect: 1, Values: []string{"item", "spell", "creature"}})
-		catalog.Fields.Add(&core.TextField{Name: "source", Required: true, Max: 120})
-		catalog.Fields.Add(&core.TextField{Name: "source_id", Required: true, Max: 200})
 		catalog.Fields.Add(&core.TextField{Name: "name", Required: true, Max: 255})
+		// Spells
 		catalog.Fields.Add(&core.TextField{Name: "level", Max: 40})
 		catalog.Fields.Add(&core.TextField{Name: "school", Max: 80})
-		catalog.Fields.Add(&core.TextField{Name: "sphere", Max: 1000})
-		catalog.Fields.Add(&core.TextField{Name: "book_source", Max: 1000})
+		catalog.Fields.Add(&core.TextField{Name: "sphere", Max: 1000}) // AD&D 2e
+		// Creatures
 		catalog.Fields.Add(&core.TextField{Name: "creature_type", Max: 120})
 		catalog.Fields.Add(&core.TextField{Name: "challenge_rating", Max: 40})
 		catalog.Fields.Add(&core.NumberField{Name: "hp_average"})
 		catalog.Fields.Add(&core.TextField{Name: "hp_formula", Max: 120})
 		catalog.Fields.Add(&core.NumberField{Name: "dexterity"})
 		catalog.Fields.Add(&core.JSONField{Name: "actions_json"})
+		// Items
 		catalog.Fields.Add(&core.JSONField{Name: "item_type"})
 		catalog.Fields.Add(&core.JSONField{Name: "item_weight"})
 		catalog.Fields.Add(&core.JSONField{Name: "item_value"})
 		catalog.Fields.Add(&core.TextField{Name: "rarity", Max: 120})
-		catalog.Fields.Add(&core.JSONField{Name: "original_json", Required: true})
+		// Global
 		catalog.Fields.Add(&core.TextField{Name: "alternate_description", Max: 100000})
 		catalog.Fields.Add(&core.TextField{Name: "notes", Max: 100000})
+		catalog.Fields.Add(&core.JSONField{Name: "original_json", Required: true})
+		// Source
+		catalog.Fields.Add(&core.TextField{Name: "source", Required: true, Max: 120}) // The import source/site/document (ADND-WIKI, MM, etc.)
+		catalog.Fields.Add(&core.TextField{Name: "source_id", Required: true, Max: 200}) // The stable identity within that source
+		catalog.Fields.Add(&core.TextField{Name: "book_source", Max: 1000}) // Mainly AD&D 2e
 		catalog.AddIndex("idx_catalog_identity", true, "system,type,source,source_id", "")
 		setPublicRules(catalog)
 		if err := app.Save(catalog); err != nil {
