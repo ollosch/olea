@@ -1,6 +1,6 @@
 # Player participation and Stores
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

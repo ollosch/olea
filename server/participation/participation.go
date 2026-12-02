@@ -268,15 +268,3 @@ func Membership(app core.App, gameID, profileID string) (*core.Record, error) {
 	}
 	return membership, err
 }
-
-func SelectedCharacter(app core.App, gameID, profileID string) (*core.Record, error) {
-	membership, err := Membership(app, gameID, profileID)
-	if err != nil {
-		return nil, err
-	}
-	characterID := membership.GetString("selected_character")
-	if characterID == "" {
-		return nil, nil
-	}
-	return app.FindRecordById("characters", characterID)
-}

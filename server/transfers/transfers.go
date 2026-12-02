@@ -31,10 +31,9 @@ type CoinRequest struct {
 }
 
 type resolvedStore struct {
-	record      *core.Record
-	game        string
-	containerID string
-	itemIDs     map[string]bool
+	record  *core.Record
+	game    string
+	itemIDs map[string]bool
 }
 
 func Item(app core.App, request ItemRequest) error {

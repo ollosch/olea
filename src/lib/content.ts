@@ -6,7 +6,7 @@ const visibleInlineTags = new Set([
 
 /** Convert common 5e inline tags to readable text without interpreting HTML. */
 export function renderInlineText(value: string): string {
-  return value.replace(/\{@([\w-]+)\s+([^{}]*)\}/g, (tag, rawKind: string, rawValue: string) => {
+  return value.replace(/\{@([\w-]+)\s+([^{}]*)\}/g, (_tag, rawKind: string, rawValue: string) => {
     const kind = rawKind.toLowerCase()
     if (!visibleInlineTags.has(kind)) return `${rawValue.trim()} (${kind})`
     const parts = rawValue.split('|').map((part) => part.trim())

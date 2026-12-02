@@ -1,5 +1,4 @@
 export type LiveHPState = { current: number; max: number; known: boolean }
-export type LiveHPInput = { currentHp: number | ''; maxHp: number | '' }
 export type LiveHPInputResult = { valid: boolean; known: boolean; current: number; max: number; error: string }
 export type LiveHPAdjustment = { next: number | null; error: string }
 

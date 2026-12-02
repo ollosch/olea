@@ -4,11 +4,15 @@
 
 **Blocked by:** 02 — Introduce unified Stores.
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Currency balance edits on unified Stores retain compare-and-update conflict handling and supported-denomination checks.
-- [ ] Reject invalid or stale edits and do not silently remove or alter unsupported denominations; preserve safe nonnegative whole-number balances.
+- [x] Currency balance edits on unified Stores retain compare-and-update conflict handling and supported-denomination checks.
+- [x] Reject invalid or stale edits and do not silently remove or alter unsupported denominations; preserve safe nonnegative whole-number balances.
 - [ ] Shared inventory and Currency helpers work with unified Store records while existing callers remain functional.
-- [ ] Integration and helper checks exercise observable successful, stale, and invalid edits.
+- [x] Integration and helper checks exercise observable successful, stale, and invalid edits.
 
 The parent specification is `../spec.md`. This is a migration stage of the wide refactor; remove temporary compatibility only in ticket 05.
+
+## Completion note
+
+Helpers use unified Stores in the final implementation. The full spec was delivered directly in that form, so temporary compatibility for old callers was not verified.

@@ -353,5 +353,3 @@ func cloneValue(value any) any {
 	}
 	return cloned
 }
-
-var _ io.Reader = (io.Reader)(nil)
